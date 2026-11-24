@@ -254,14 +254,14 @@
     return ["#d9dde6", "#585e6c"];
   }
 
-  // Real Blizzard icons served by Wowhead's CDN. The drawn SVG sits underneath as an offline fallback.
-  const ICON_URL = (name, size = "large") => `https://wow.zamimg.com/images/wow/icons/${size}/${name}.jpg`;
+  // Real Blizzard icons from Blizzard's own icon server. The drawn SVG sits underneath as an offline fallback.
+  const ICON_URL = (name, size = 56) => `https://render.worldofwarcraft.com/us/icons/${size}/${name}.jpg`;
   const iconName = (o) => {
     if (o && o.icon) return o.icon;
     const h = o && o.iconHint;
     return h && /^[a-z0-9_]+$/.test(h) && h.includes("_") ? h : null;
   };
-  // Local copy first (assets/, see tools/fetch-assets.py), then Wowhead's CDN, then the drawn SVG underneath.
+  // Local copy first (assets/, see tools/fetch-assets.py), then Blizzard's icon server, then the drawn SVG underneath.
   const LOCAL_ICON = (name) => `assets/icons/${name}.jpg`;
   function iconImg(name) {
     return `<img src="${LOCAL_ICON(name)}" data-cdn="${ICON_URL(name)}" alt="" loading="lazy" decoding="async" onerror="Art.iconFail(this)">`;

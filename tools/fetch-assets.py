@@ -5,9 +5,11 @@ Run from the project root after adding or changing a guide:
     python tools/fetch-assets.py
 
 Saves to assets/icons/<icon>.jpg and assets/maps/<file>.jpg, skipping files
-that already exist. Images come from Wowhead's CDN (wow.zamimg.com) and are
-Blizzard Entertainment artwork. The site uses these copies first and only
-falls back to Wowhead when a file is missing.
+that already exist (use --refresh to download everything again).
+Icons come from Blizzard's own icon server (render.worldofwarcraft.com).
+Map renders come from Wowhead's CDN (wow.zamimg.com); Blizzard doesn't publish
+dungeon maps. The site uses these copies first and only falls back to the
+online source when a file is missing.
 """
 import importlib.util
 import os
@@ -17,7 +19,7 @@ import time
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ICON_URL = "https://wow.zamimg.com/images/wow/icons/large/{}.jpg"
+ICON_URL = "https://render.worldofwarcraft.com/us/icons/56/{}.jpg"  # Blizzard's own icon server
 UA = "ForeverCodex-asset-fetch/1.0"
 
 spec = importlib.util.spec_from_file_location("check", os.path.join(ROOT, "tools", "check.py"))
@@ -60,8 +62,9 @@ def main():
     got = skipped = 0
     total = 0
     failed = []
+    refresh = "--refresh" in sys.argv
     for url, dest in jobs:
-        if os.path.exists(dest):
+        if os.path.exists(dest) and not refresh:
             skipped += 1
             continue
         try:

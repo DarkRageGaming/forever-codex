@@ -6,7 +6,7 @@
    ========================================================= */
 (function () {
   "use strict";
-  const ICON = (n, size = "medium") => `https://wow.zamimg.com/images/wow/icons/${size}/${n}.jpg`;
+  const ICON = (n, size = 56) => `https://render.worldofwarcraft.com/us/icons/${size}/${n}.jpg`;
 
   const CLASSES = {
     warrior: { color: "#C69B6D", icon: "classicon_warrior", name: { en: "Warrior", fr: "Guerrier" },

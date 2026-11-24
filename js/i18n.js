@@ -11,7 +11,7 @@
       "brand.sub": "Dungeon & Raid Guides",
       "nav.menu": "Open dungeon menu",
       "lang.label": "Language",
-      "footer": "Fan-made guide for <strong>WoW Forever</strong>. Not affiliated with or endorsed by Blizzard Entertainment. Game icons © Blizzard Entertainment, served by Wowhead. In-game maps © Blizzard Entertainment via Wowhead; routes and markers are placed by this guide. Item and ability data comes from community sources and may change with patches.",
+      "footer": "Fan-made guide for <strong>WoW Forever</strong>. Not affiliated with or endorsed by Blizzard Entertainment. Game icons © Blizzard Entertainment. Dungeon map renders © Blizzard Entertainment, prepared by Wowhead; routes and markers are placed by this guide. Item and ability data comes from community sources and may change with patches.",
 
       "home.eyebrow": "WoW Forever · Field Guides",
       "home.title": "The Forever Codex",
@@ -82,7 +82,7 @@
       "brand.sub": "Guides de donjons & raids",
       "nav.menu": "Ouvrir le menu des donjons",
       "lang.label": "Langue",
-      "footer": "Guide de fans pour <strong>WoW Forever</strong>. Non affilié à Blizzard Entertainment ni approuvé par celui-ci. Icônes du jeu © Blizzard Entertainment, fournies par Wowhead. Cartes du jeu © Blizzard Entertainment via Wowhead ; les parcours et repères sont placés par ce guide. Les données d'objets et de techniques proviennent de sources communautaires et peuvent changer avec les mises à jour.",
+      "footer": "Guide de fans pour <strong>WoW Forever</strong>. Non affilié à Blizzard Entertainment ni approuvé par celui-ci. Icônes du jeu © Blizzard Entertainment. Rendus des cartes de donjon © Blizzard Entertainment, préparés par Wowhead ; les parcours et repères sont placés par ce guide. Les données d'objets et de techniques proviennent de sources communautaires et peuvent changer avec les mises à jour.",
 
       "home.eyebrow": "WoW Forever · Guides de terrain",
       "home.title": "Le Forever Codex",
