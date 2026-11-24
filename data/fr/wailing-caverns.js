@@ -1,6 +1,6 @@
 window.DUNGEONS_FR = window.DUNGEONS_FR || {};
 window.DUNGEONS_FR["wailing-caverns"] = {
-  "id": "wailing-caverns",
+  "id": "wailing-caverns", "lastChecked": "2026-11-23",
   "name": "Cavernes des Lamentations",
   "subtitle": "Réveillez le rêveur avant que son cauchemar ne dévore les Tarides",
   "faction": "Both",

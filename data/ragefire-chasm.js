@@ -1,6 +1,6 @@
 window.DUNGEONS = window.DUNGEONS || {};
 window.DUNGEONS["ragefire-chasm"] = {
-  "id": "ragefire-chasm",
+  "id": "ragefire-chasm", "lastChecked": "2026-11-23",
   "name": "Ragefire Chasm",
   "subtitle": "Burning Blade cultists in the lava caves under Orgrimmar",
   "faction": "Horde",

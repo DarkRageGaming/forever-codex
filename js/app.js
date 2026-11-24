@@ -127,6 +127,13 @@
     const label = { horde: t("faction.Horde"), alliance: t("faction.Alliance"), both: t("faction.Both") }[cls];
     return `<span class="pill ${cls}">${esc(label)}</span>`;
   };
+  /** "2026-11-23" -> "23 November 2026" / "23 novembre 2026" */
+  function fmtDate(iso, style = "long") {
+    if (!iso) return "";
+    const [y, m, dd] = String(iso).split("-").map(Number);
+    try { return new Intl.DateTimeFormat(lang() === "fr" ? "fr-FR" : "en-GB", { day: "numeric", month: style, year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(y, m - 1, dd))); }
+    catch (e) { return iso; }
+  }
   const levelText = (d) => (d.levels && (d.levels.recommended || (d.levels.min && `${d.levels.min}–${d.levels.max}`))) || "?";
   function itemRow(it, src) {
     const idx = regItem(it, src);
@@ -172,6 +179,7 @@
               <span class="pill"><b>${arr(d.bosses).length}</b> ${t("card.bosses")}</span>
               <span class="pill"><b>${allLoot(d).length}</b> ${t("card.items")}</span>
             </div>
+            ${d.lastChecked ? `<div class="checked">${esc(t("card.checked", { d: fmtDate(d.lastChecked, "short") }))}</div>` : ""}
           </div>
         </a>`;
       }).join("") + `</div>`;
@@ -259,6 +267,7 @@
             ${d.estimatedClear ? `<dt>${t("ov.fullClear")}</dt><dd>${esc(d.estimatedClear)}</dd>` : ""}
             <dt>${t("ov.quests")}</dt><dd>${arr(d.quests).length}</dd>
             ${arr(d.sets).length ? `<dt>${t("ov.sets")}</dt><dd>${d.sets.map((s) => esc(s.name)).join(", ")}</dd>` : ""}
+            ${d.lastChecked ? `<dt>${t("ov.checked")}</dt><dd><time datetime="${esc(d.lastChecked)}">${esc(fmtDate(d.lastChecked))}</time></dd>` : ""}
           </dl>
           <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap">
             <a class="btn" href="#/d/${d.id}/map">${UI.map} ${t("ov.viewRoute")}</a>

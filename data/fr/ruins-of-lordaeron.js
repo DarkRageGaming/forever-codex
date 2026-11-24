@@ -1,6 +1,6 @@
 window.DUNGEONS_FR = window.DUNGEONS_FR || {};
 window.DUNGEONS_FR["ruins-of-lordaeron"] = {
-  "id": "ruins-of-lordaeron",
+  "id": "ruins-of-lordaeron", "lastChecked": "2026-11-23",
   "name": "Ruines de Lordaeron",
   "subtitle": "Les restes du Fléau hantent la capitale brisée au-dessus de Fossoyeuse",
   "faction": "Both",

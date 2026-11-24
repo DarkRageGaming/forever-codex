@@ -577,3 +577,4 @@ select.sel:disabled { opacity: .45; cursor: not-allowed; }
 .quest.done { opacity: .62; }
 .quest.done .qmark { color: #7dff6a; text-shadow: 0 0 10px rgba(125,255,106,.5), 0 2px 0 #000; }
 .quest.done h3 { text-decoration: line-through; text-decoration-color: rgba(125,255,106,.6); }
+.dcard-body .checked { font: 11.5px var(--f-ui); color: var(--text-faint); letter-spacing: .06em; margin-top: 2px; }

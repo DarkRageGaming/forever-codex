@@ -1,6 +1,6 @@
 window.DUNGEONS_FR = window.DUNGEONS_FR || {};
 window.DUNGEONS_FR["hall-of-thanes"] = {
-  "id": "hall-of-thanes",
+  "id": "hall-of-thanes", "lastChecked": "2026-11-23",
   "name": "La salle des Thanes",
   "subtitle": "Rois sans repos et pilleurs de tombes Sombrefer dans les cryptes sous Forgefer",
   "faction": "Alliance",

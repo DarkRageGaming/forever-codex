@@ -64,6 +64,7 @@
       "tt.damage": "{d} Damage", "tt.speed": "Speed {s}", "tt.dps": "({d} damage per second)", "tt.armor": "{a} Armor",
       "tt.req": "Requires Level {n}", "tt.ilvl": "Item Level {n}", "tt.unique": "Unique", "tt.for": "Suited to",
 
+      "ov.checked": "Last checked", "card.checked": "Checked {d}",
       "run.progress": "Run progress", "run.reset": "Reset", "run.mark": "Mark step {n} as done",
       "q.progress": "Quests done", "q.mark": "Mark “{name}” as done",
       "nav.finder": "Loot Finder",
@@ -134,6 +135,7 @@
       "tt.damage": "Dégâts : {d}", "tt.speed": "Vitesse {s}", "tt.dps": "({d} dégâts par seconde)", "tt.armor": "Armure : {a}",
       "tt.req": "Niveau {n} requis", "tt.ilvl": "Niveau d'objet {n}", "tt.unique": "Unique", "tt.for": "Convient à",
 
+      "ov.checked": "Dernière vérification", "card.checked": "Vérifié le {d}",
       "run.progress": "Progression", "run.reset": "Réinitialiser", "run.mark": "Marquer l'étape {n} comme faite",
       "q.progress": "Quêtes terminées", "q.mark": "Marquer « {name} » comme terminée",
       "nav.finder": "Recherche de butin",

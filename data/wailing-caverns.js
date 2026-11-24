@@ -1,6 +1,6 @@
 window.DUNGEONS = window.DUNGEONS || {};
 window.DUNGEONS["wailing-caverns"] = {
-  "id": "wailing-caverns",
+  "id": "wailing-caverns", "lastChecked": "2026-11-23",
   "name": "Wailing Caverns",
   "subtitle": "Wake the dreamer before his nightmare devours the Barrens",
   "faction": "Both",

@@ -1,6 +1,6 @@
 window.DUNGEONS_FR = window.DUNGEONS_FR || {};
 window.DUNGEONS_FR["ragefire-chasm"] = {
-  "id": "ragefire-chasm",
+  "id": "ragefire-chasm", "lastChecked": "2026-11-23",
   "name": "Gouffre de Ragefeu",
   "subtitle": "Les sectateurs de la Lame ardente dans les grottes de lave sous Orgrimmar",
   "faction": "Horde",

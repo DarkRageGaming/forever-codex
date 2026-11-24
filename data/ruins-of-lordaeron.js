@@ -1,6 +1,6 @@
 window.DUNGEONS = window.DUNGEONS || {};
 window.DUNGEONS["ruins-of-lordaeron"] = {
-  "id": "ruins-of-lordaeron",
+  "id": "ruins-of-lordaeron", "lastChecked": "2026-11-23",
   "name": "The Ruins of Lordaeron",
   "subtitle": "Scourge remnants haunting the broken capital above the Undercity",
   "faction": "Both",

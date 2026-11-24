@@ -1,6 +1,6 @@
 window.DUNGEONS = window.DUNGEONS || {};
 window.DUNGEONS["hall-of-thanes"] = {
-  "id": "hall-of-thanes",
+  "id": "hall-of-thanes", "lastChecked": "2026-11-23",
   "name": "Hall of Thanes",
   "subtitle": "Restless kings and Dark Iron grave robbers in the crypts beneath Ironforge",
   "faction": "Alliance",
