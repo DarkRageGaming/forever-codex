@@ -58,6 +58,37 @@
       <button class="btn ghost run-reset" id="${resetId}" ${done ? "" : "disabled"}>${t("run.reset")}</button>
     </div>`;
 
+  /* ---------- class + spec picker (loot tables and Loot Finder) ----------
+     Class icons in a row; picking one shows its three spec circles beside them.
+     Reads and writes st.cls / st.spec (empty = no filter), calls onChange after each click. */
+  function classSpecPicker(host, classes, st, onChange) {
+    host.innerHTML = `<div class="class-filter" role="group" aria-label="${esc(t("finder.class"))}">
+        ${classes.map((c) => `<button type="button" data-c="${c}" aria-pressed="${st.cls === c}" title="${esc(CL.className(c, lang()))}">${CL.strip([{ cls: c, specs: Object.keys(CL.CLASSES[c].specs), all: true }], lang())}</button>`).join("")}
+      </div>
+      <div class="spec-filter" role="group" aria-label="${esc(t("finder.spec"))}"></div>`;
+    const box = host.querySelector(".spec-filter");
+    function specs() {
+      if (!st.cls || !CL.CLASSES[st.cls]) { box.innerHTML = ""; box.classList.remove("open"); return; }
+      box.innerHTML = `<span class="spec-sep" aria-hidden="true"></span>` + Object.entries(CL.CLASSES[st.cls].specs).map(([k, sp]) => {
+        const label = `${CL.className(st.cls, lang())} – ${lang() === "fr" ? sp[2] : sp[1]}`;
+        return `<button type="button" data-s="${k}" aria-pressed="${st.spec === k}" title="${esc(label)}" aria-label="${esc(label)}">${CL.strip([{ cls: st.cls, specs: [k], all: false }], lang())}</button>`;
+      }).join("");
+      box.classList.add("open");
+      box.querySelectorAll("[data-s]").forEach((b) => (b.onclick = () => {
+        st.spec = st.spec === b.dataset.s ? "" : b.dataset.s;
+        box.querySelectorAll("[data-s]").forEach((x) => x.setAttribute("aria-pressed", x.dataset.s === st.spec));
+        onChange();
+      }));
+    }
+    host.querySelectorAll("[data-c]").forEach((b) => (b.onclick = () => {
+      st.cls = st.cls === b.dataset.c ? "" : b.dataset.c;
+      st.spec = "";
+      host.querySelectorAll("[data-c]").forEach((x) => x.setAttribute("aria-pressed", x.dataset.c === st.cls));
+      specs(); onChange();
+    }));
+    specs();
+  }
+
   /* ---------- theme + ambience ---------- */
   function applyTheme(key) {
     const th = C.themes[key] || C.themes.fire, r = document.documentElement.style;
@@ -452,12 +483,7 @@
           <select class="sel" id="lsrc" aria-label="${esc(t("loot.col.src"))}"><option value="">${t("loot.allSources")}</option>${srcs.map((s) => `<option>${esc(s)}</option>`).join("")}</select>
           <div class="qchips" aria-label="${esc(t("loot.quality"))}">${quals.map((q) => `<button class="qchip q-${q}" style="color:var(--q-${q === "rare" ? "rare-text" : q})" data-q="${q}" aria-pressed="true" title="${esc(t("q." + q))}"></button>`).join("")}</div>
         </div>
-        <div class="loot-filters">
-          <div class="class-filter" role="group" aria-label="${esc(t("loot.col.for"))}">
-            ${classes.map((c) => `<button data-c="${c}" aria-pressed="${state.cls === c}" title="${esc(CL.className(c, lang()))}">${CL.strip([{ cls: c, specs: Object.keys(CL.CLASSES[c].specs), all: true }], lang())}</button>`).join("")}
-          </div>
-          <div class="spec-filter" id="specFilter" role="group" aria-label="${esc(t("finder.spec"))}"></div>
-        </div>
+        <div class="loot-filters" id="clsHost"></div>
         <div class="table-scroll"><table class="loot-table">
           <thead><tr>
             <th data-sort="name">${t("loot.col.item")} <span class="arr"></span></th>
@@ -509,30 +535,7 @@
     el.querySelectorAll(".qchip").forEach((b) => (b.onclick = () => {
       const q = b.dataset.q, on = !state.quals.has(q); on ? state.quals.add(q) : state.quals.delete(q); b.setAttribute("aria-pressed", on); draw();
     }));
-    // spec circles appear next to the class icons once a class is picked
-    function renderSpecs() {
-      const box = document.getElementById("specFilter");
-      if (!state.cls) { box.innerHTML = ""; box.classList.remove("open"); return; }
-      const C = CL.CLASSES[state.cls];
-      box.innerHTML = `<span class="spec-sep" aria-hidden="true"></span>` + Object.entries(C.specs).map(([k, sp]) => {
-        const label = `${CL.className(state.cls, lang())} – ${lang() === "fr" ? sp[2] : sp[1]}`;
-        return `<button data-s="${k}" aria-pressed="${state.spec === k}" title="${esc(label)}" aria-label="${esc(label)}">${CL.strip([{ cls: state.cls, specs: [k], all: false }], lang())}</button>`;
-      }).join("");
-      box.classList.add("open");
-      box.querySelectorAll("[data-s]").forEach((b) => (b.onclick = () => {
-        state.spec = state.spec === b.dataset.s ? null : b.dataset.s;
-        box.querySelectorAll("[data-s]").forEach((x) => x.setAttribute("aria-pressed", x.dataset.s === state.spec));
-        draw();
-      }));
-    }
-    el.querySelectorAll(".class-filter [data-c]").forEach((b) => (b.onclick = () => {
-      state.cls = state.cls === b.dataset.c ? null : b.dataset.c;
-      state.spec = null;
-      el.querySelectorAll(".class-filter [data-c]").forEach((x) => x.setAttribute("aria-pressed", x.dataset.c === state.cls));
-      renderSpecs();
-      draw();
-    }));
-    renderSpecs();
+    classSpecPicker(document.getElementById("clsHost"), classes, state, draw);
     el.querySelectorAll("th[data-sort]").forEach((th) => (th.onclick = () => { if (state.sort === th.dataset.sort) state.dir *= -1; else { state.sort = th.dataset.sort; state.dir = 1; } draw(); }));
     draw();
   }
@@ -591,8 +594,7 @@
       quals: new Set(params.get("ql") ? params.get("ql").split(",") : quals)
     };
     if (st.cls && !CL.CLASSES[st.cls].specs[st.spec]) st.spec = "";
-    const clsOpts = () => Object.keys(CL.CLASSES).map((c) => `<option value="${c}" ${st.cls === c ? "selected" : ""}>${esc(CL.className(c, lang()))}</option>`).join("");
-    const specOpts = () => st.cls ? Object.entries(CL.CLASSES[st.cls].specs).map(([k, sp]) => `<option value="${k}" ${st.spec === k ? "selected" : ""}>${esc(lang() === "fr" ? sp[2] : sp[1])}</option>`).join("") : "";
+    const classes = Object.keys(CL.CLASSES).filter((c) => rows.some((r) => r.suit && r.suit.some((s) => s.cls === c)));
 
     app.innerHTML = `<div class="wrap fade-in">
       <section class="hero finder-hero">
@@ -603,13 +605,12 @@
       <section class="frame panel">
         <div class="loot-filters">
           <label class="search">${UI.search}<input id="fq" type="search" value="${esc(st.q)}" placeholder="${esc(t("loot.search"))}" aria-label="${esc(t("loot.search"))}"></label>
-          <select class="sel" id="fcls" aria-label="${esc(t("finder.class"))}"><option value="">${t("loot.allClasses")}</option>${clsOpts()}</select>
-          <select class="sel" id="fspec" aria-label="${esc(t("finder.spec"))}" ${st.cls ? "" : "disabled"}><option value="">${t("finder.anySpec")}</option>${specOpts()}</select>
           <span class="lvl"><span>${t("finder.level")}</span>
             <input class="num" id="fmin" type="number" min="1" max="60" inputmode="numeric" value="${esc(st.min)}" placeholder="${t("finder.from")}" aria-label="${esc(t("finder.from"))}">
             <span>–</span>
             <input class="num" id="fmax" type="number" min="1" max="60" inputmode="numeric" value="${esc(st.max)}" placeholder="${t("finder.to")}" aria-label="${esc(t("finder.to"))}"></span>
         </div>
+        <div class="loot-filters" id="fclsHost"></div>
         <div class="loot-filters">
           <select class="sel" id="fslot" aria-label="${esc(t("loot.col.slot"))}"><option value="">${t("loot.allSlots")}</option>${slots.map((s) => `<option ${st.slot === s ? "selected" : ""}>${esc(s)}</option>`).join("")}</select>
           <select class="sel" id="ftype" aria-label="${esc(t("loot.col.type"))}"><option value="">${t("loot.allTypes")}</option>${types.map((s) => `<option ${st.type === s ? "selected" : ""}>${esc(s)}</option>`).join("")}</select>
@@ -679,12 +680,7 @@
     }
     const on = (id, ev, fn) => document.getElementById(id).addEventListener(ev, fn);
     on("fq", "input", (e) => { st.q = e.target.value; draw(); });
-    on("fcls", "change", (e) => {
-      st.cls = e.target.value; st.spec = "";
-      const sp = document.getElementById("fspec");
-      sp.innerHTML = `<option value="">${t("finder.anySpec")}</option>${specOpts()}`; sp.disabled = !st.cls; draw();
-    });
-    on("fspec", "change", (e) => { st.spec = e.target.value; draw(); });
+    classSpecPicker(document.getElementById("fclsHost"), classes, st, draw);
     on("fmin", "input", (e) => { st.min = e.target.value; draw(); });
     on("fmax", "input", (e) => { st.max = e.target.value; draw(); });
     on("fslot", "change", (e) => { st.slot = e.target.value; draw(); });
