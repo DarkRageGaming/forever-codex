@@ -4,7 +4,7 @@
     {
       "name": "guide",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "8640", "--bind", "127.0.0.1"],
+      "runtimeArgs": ["-I", "tools/serve.py"],
       "port": 8640
     }
   ]

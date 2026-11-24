@@ -53,6 +53,15 @@
   .outHead { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
   .outHead span { color: var(--dim); }
   #copyMsg { color: var(--cyan); }
+  .outHead { flex-wrap: wrap; }
+  .outHead .hint { flex-basis: 100%; font-size: 12px; }
+  .outHead code { color: var(--text); }
+  button.save { background: #1f5a2a; border-color: #3fa04f; color: #eaffe0; font-weight: 600; padding: 5px 14px; cursor: pointer; }
+  button.save:hover:not(:disabled) { background: #26703a; }
+  button.save:disabled { opacity: .6; cursor: progress; }
+  #saveMsg.ok { color: #7dff6a; }
+  #saveMsg.err { color: #ff8a7a; }
+  #saveReport { margin: 0 0 8px; padding: 8px 10px; max-height: 220px; overflow: auto; background: #1a0e0e; border: 1px solid #5a2a2a; border-radius: 4px; color: #ffc9c0; font-size: 12px; white-space: pre-wrap; }
   #output { width: 100%; height: 300px; padding: 8px; font: 12px/1.45 Consolas, monospace; resize: vertical; white-space: pre; }
 </style>
 </head>
@@ -104,10 +113,14 @@
 <section class="out">
   <div class="outHead">
     <strong>Output</strong>
-    <span>Paste this over the dungeon's entry in data/maps.js</span>
+    <button id="btnSave" class="save">Save to maps.js</button>
+    <span id="saveMsg" role="status" aria-live="polite"></span>
+    <span class="or">or</span>
     <button id="btnCopy">Copy</button>
     <span id="copyMsg"></span>
+    <span class="hint">Save needs the site started with <code>python tools/serve.py</code>. Copy is for pasting by hand.</span>
   </div>
+  <pre id="saveReport" hidden></pre>
   <textarea id="output" readonly spellcheck="false"></textarea>
 </section>
 
@@ -676,9 +689,42 @@
     $("copyMsg").textContent = ok ? "Copied." : "Copy failed: the text is selected, press Ctrl+C.";
     setTimeout(() => { $("copyMsg").textContent = ""; }, 2500);
   });
+  /* ---------- save to data/maps.js (via tools/serve.py) ---------- */
+  const savedJson = {};   // last saved layout per dungeon, as JSON
+  const isDirty = (id) => S.edits[id] && JSON.stringify(S.edits[id]) !== (savedJson[id] ?? JSON.stringify(LAYOUTS[id]));
+  $("btnSave").addEventListener("click", async () => {
+    const btn = $("btnSave"), msg = $("saveMsg"), rep = $("saveReport");
+    msg.className = ""; msg.textContent = "Saving…"; rep.hidden = true; btn.disabled = true;
+    try {
+      const res = await fetch("/__api/save-map", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Codex-Editor": "1" },
+        body: JSON.stringify({ id: S.id, snippet: serialize(S.id, L()) })  // fresh, not the (frame-delayed) textarea
+      });
+      let data = null;
+      try { data = await res.json(); } catch (_) { data = null; }
+      if (!data) throw new Error(res.status === 501 || res.status === 405
+        ? "This server can't save. Stop it and start the site with: python tools/serve.py"
+        : `The server answered ${res.status}.`);
+      if (data.ok) {
+        savedJson[S.id] = JSON.stringify(L());
+        LAYOUTS[S.id] = clone(L());   // "Reset dungeon" now returns to the saved version
+        msg.className = "ok";
+        msg.textContent = data.unchanged ? "Nothing to save: maps.js already matches." : "Saved to data/maps.js and the data check passed. Refresh the site to see it.";
+      } else {
+        msg.className = "err"; msg.textContent = data.error || "Save failed.";
+        if (data.report) { rep.textContent = data.report; rep.hidden = false; }
+      }
+    } catch (e) {
+      msg.className = "err";
+      msg.textContent = /Failed to fetch|NetworkError/i.test(e.message) ? "Can't reach the server. Is it running?" : e.message;
+    }
+    btn.disabled = false;
+  });
+
   window.addEventListener("resize", renderAll);
   window.addEventListener("beforeunload", (e) => {
-    if (Object.keys(S.hist).some((id) => S.hist[id].length)) { e.preventDefault(); e.returnValue = ""; }
+    if (Object.keys(S.edits).some(isDirty)) { e.preventDefault(); e.returnValue = ""; }
   });
 
   /* ---------- init ---------- */

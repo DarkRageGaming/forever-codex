@@ -5,10 +5,10 @@ A static site with no build step: plain HTML, CSS and JavaScript.
 ## Run it
 
 ```powershell
-python -m http.server 8640 --bind 127.0.0.1
+python tools/serve.py
 ```
 
-Then open http://localhost:8640. Opening `index.html` straight from disk also works in most browsers.
+Then open http://localhost:8640. This small local server serves the site without browser caching, so edits show up on a normal refresh, and it lets the map editor save. Plain `python -m http.server 8640` still works for just viewing.
 
 ## Layout
 
@@ -17,7 +17,8 @@ Then open http://localhost:8640. Opening `index.html` straight from disk also wo
 | `index.html` | Page shell; loads the data files and scripts |
 | `css/styles.css` | WoW-styled UI (frames, tooltips, item-quality colours, themes) |
 | `assets/icons`, `assets/maps` | Local copies of the game icons (from Blizzard's own icon server, `render.worldofwarcraft.com`) and the dungeon map renders (made by Wowhead from the game files; Blizzard doesn't publish dungeon maps). The site uses these first and falls back to the online source if one is missing. Refresh with `python tools/fetch-assets.py` (add `--refresh` to re-download everything) |
-| `tools/map-editor.html` | Map marker editor. Open http://localhost:8640/tools/map-editor.html, drag the entrance, bosses, labels and route steps into place, then copy the output over that dungeon's entry in `data/maps.js` |
+| `tools/map-editor.html` | Map marker editor. Open http://localhost:8640/tools/map-editor.html, drag the entrance, bosses, labels and route steps into place, then press **Save to maps.js**. The save runs the data checker and is undone automatically if the check fails. Copy is there for pasting by hand |
+| `tools/serve.py` | Local server: serves the site without caching and handles the map editor's saves (only from this computer, only from the editor) |
 | `tools/check.py` | Data checker. Runs automatically before every commit (`git config core.hooksPath tools/hooks`, already set in this copy) |
 | `fonts/` | Self-hosted Cinzel, Marcellus and Inter (Fontsource 5.3.0, SIL Open Font License); no Google Fonts |
 | `js/i18n.js` | English/French interface text and the language switch (remembered per browser; `?lang=fr` also works) |
