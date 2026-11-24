@@ -92,6 +92,66 @@ window.MAP_LAYOUTS = {
     }
   },
 
+  "deadmines": {
+    diagram: true,
+    accuracy: "There is no game map of the inside of the Deadmines (Wowhead's render shows only the outer mine). Rooms are laid out like the real mine, following the Warcraft Wiki's annotated map; the diagram is not to scale.",
+    connections: [
+      ["outer-mine", "undead-wing"], ["outer-mine", "portal-tunnels"], ["portal-tunnels", "rhahkzor-door"], ["rhahkzor-door", "mine-junction"],
+      ["mine-junction", "mast-room"], ["mast-room", "johnson-alcove"], ["mast-room", "goblin-foundry"], ["goblin-foundry", "cannon-tunnel"],
+      ["cannon-tunnel", "ironclad-docks"], ["ironclad-docks", "ship-main-deck"], ["ironclad-docks", "ship-lower-deck"], ["ship-main-deck", "ship-lower-deck"],
+      ["ship-main-deck", "captains-deck"], ["ship-lower-deck", "back-exit"], ["ironclad-docks", "back-exit"]
+    ],
+    areas: {
+      "outer-mine":      [400, 40, 220, 110],
+      "undead-wing":     [410, 200, 170, 85],
+      "portal-tunnels":  [60, 150, 180, 90],
+      "rhahkzor-door":   [80, 410, 170, 90],
+      "mine-junction":   [260, 300, 160, 80],
+      "johnson-alcove":  [90, 570, 140, 75],
+      "mast-room":       [300, 565, 190, 100],
+      "goblin-foundry":  [490, 420, 180, 120],
+      "cannon-tunnel":   [600, 280, 150, 80],
+      "ironclad-docks":  [700, 490, 150, 80],
+      "ship-main-deck":  [770, 330, 150, 90],
+      "captains-deck":   [780, 190, 150, 80],
+      "ship-lower-deck": [875, 450, 115, 80],
+      "back-exit":       [870, 590, 120, 70]
+    }
+  },
+
+  "shadowfang-keep": {
+    image: "https://wow.zamimg.com/images/wow/classicplus/maps/enus/original/209.jpg",
+    size: [1024, 683],
+    crop: [14, 7, 80, 85],
+    accuracy: "The keep's floors are drawn flat on one render, so upper rooms sit over lower ones. Rooms are matched to the render; boss spots are estimated from guide descriptions.",
+    entrance: [48, 80],
+    bosses: {
+      "rethilgore": [42.5, 71], "razorclaw-the-butcher": [40.5, 34.5], "baron-silverlaine": [35.5, 33], "commander-springvale": [25.5, 23.5],
+      "odo-the-blindwatcher": [41, 15.5], "deathsworn-captain": [57, 27], "fenrus-the-devourer": [60.5, 41.5], "wolf-master-nandos": [66, 46.5],
+      "archmage-arugal": [71.5, 51.5]
+    },
+    rares: [[53.5, 72]],
+    labels: {
+      "entrance": [52, 82], "jail": [37, 75], "courtyard": [46.5, 50], "stables": [58.5, 66], "kitchen": [47.5, 37], "dining-hall": [30, 40.5],
+      "upper-gallery": [26, 30], "odo-tower": [41, 10], "wall-walk": [60, 22], "fenrus-room": [58, 36], "nandos-landing": [67, 41],
+      "arugal-tower": [72, 57]
+    },
+    steps: {
+      1: { at: [48, 77] },
+      2: { at: [43.5, 69], via: [[47, 72]] },
+      3: { at: [46, 54], via: [[47, 66], [47.5, 60]] },
+      4: { at: [53, 66], via: [[50, 59]] },
+      5: { at: [40.5, 36.5], via: [[48, 56], [45, 42]] },
+      6: { at: [36, 35], via: [] },
+      7: { at: [26.5, 25], via: [[32, 30], [28.5, 27.5]] },
+      8: { at: [39.5, 17], via: [[21, 22], [21, 16], [30, 16]] },
+      9: { at: [56, 29], via: [[43, 19], [44, 24], [52, 23.5]] },
+      10: { at: [59.5, 43], via: [[58.5, 34], [58, 38]] },
+      11: { at: [65, 48], via: [[62.5, 45.5]] },
+      12: { at: [70.5, 53], via: [[68, 50]] }
+    }
+  },
+
   "ruins-of-lordaeron": {
     diagram: true,
     accuracy: "No in-game map exists for this dungeon. Room positions follow the real city layout; the diagram is not to scale.",

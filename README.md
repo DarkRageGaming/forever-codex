@@ -22,7 +22,7 @@ Then open http://localhost:8640. This small local server serves the site without
 | `tools/check.py` | Data checker. Runs automatically before every commit (`git config core.hooksPath tools/hooks`, already set in this copy) |
 | `fonts/` | Self-hosted Cinzel, Marcellus and Inter (Fontsource 5.3.0, SIL Open Font License); no Google Fonts |
 | `js/i18n.js` | English/French interface text and the language switch (remembered per browser; `?lang=fr` also works) |
-| `js/art.js` | Real game icons from Wowhead's CDN, drawn over original SVG art used as an offline fallback; banners and boss portraits |
+| `js/art.js` | Real game icons from Blizzard's icon server, drawn over original SVG art used as an offline fallback; banners and boss portraits |
 | `js/classes.js` | Works out which classes and specs suit each item, and draws the class/spec icons |
 | `js/map.js` | Interactive dungeon map: rooms, tunnels, animated full-clear route, pan and zoom |
 | `js/app.js` | Routing and pages: Overview, Map & Route, Bosses, Loot, Quests |
@@ -45,8 +45,8 @@ Then open http://localhost:8640. This small local server serves the site without
 3. Add a layout to `data/maps.js`. WoW Forever map renders live at `https://wow.zamimg.com/images/wow/classicplus/maps/enus/original/<zoneId>.jpg` (the zone id is on the dungeon's Wowhead page). Without one, the map falls back to the `map.areas` diagram from the data file.
 4. Add `{ id, theme, motif }` to the right section in `data/catalog.js`.
 5. Run `python tools/fetch-assets.py` to download the new icons and map, then `python tools/check.py` to check everything.
-   - Themes: `fire`, `stone`, `wild`, `plague`. Add more under `themes`.
-   - Motifs: `lava`, `forge`, `cavern`, `ruins`.
+   - Themes: `fire`, `stone`, `wild`, `plague`, `defias`, `cursed`. Add more under `themes`.
+   - Motifs: `lava`, `forge`, `cavern`, `ruins`, `cove`, `keep`.
 
 ## Data notes
 

@@ -337,7 +337,7 @@
           <span><i style="background:var(--gold);border-radius:2px;height:3px;width:16px"></i>${t("map.lg.route")}</span>
           <span><i style="background:#ff4a2a;opacity:.5"></i>${t("map.lg.danger")}</span>
         </div>
-        <p class="faint" style="padding:4px 8px 0;margin:0">${(() => { const L = window.DungeonMap.layoutFor(d.id); return t(L && L.image ? "map.disclaimer.image" : L && L.diagram ? "map.disclaimer.city" : "map.disclaimer"); })()}</p>
+        <p class="faint" style="padding:4px 8px 0;margin:0">${(() => { const L = window.DungeonMap.layoutFor(d.id); return t(L && L.image ? "map.disclaimer.image" : L && L.diagram ? "map.disclaimer.diagram" : "map.disclaimer"); })()}</p>
       </section>
       <aside class="frame route-list">
         <h2>${t("map.routeTitle")}</h2>

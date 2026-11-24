@@ -158,6 +158,55 @@
       // plague fog
       body += `<g filter="url(#${id}blur2)" opacity=".75"><ellipse cx="300" cy="500" rx="500" ry="70" fill="${T.accent}"/><ellipse cx="1100" cy="510" rx="600" ry="60" fill="${T.accent}"/></g>`;
       body += `<g opacity=".7">${sparks(r, W, 500, 40, T.accent, 300)}</g>`;
+    } else if (motif === "cove") {
+      // hidden pirate cove seen from inside the mine: lantern glow, water, the Defias ship
+      body += `<ellipse cx="820" cy="430" rx="760" ry="230" fill="url(#${id}glow)" opacity=".75"/>`;
+      body += `<path d="M0 410 C 260 400, 520 420, 800 412 S 1340 404, 1600 414 L1600 520 L0 520Z" fill="#0b1a1f"/>`;
+      body += `<path d="M0 418 C 300 410, 560 430, 820 420 S 1300 412, 1600 422" stroke="${T.glow}" stroke-width="3" fill="none" opacity=".35" filter="url(#${id}blur)"/>`;
+      // ship: hull, three masts, red sails, rigging
+      body += `<g transform="translate(860 0)">
+        <path d="M-330 360 L330 350 L290 418 Q0 436 -280 420Z" fill="#160b06" stroke="${T.glow}" stroke-opacity=".2" stroke-width="2"/>
+        <path d="M-330 360 L-380 330 L-300 352Z M330 350 L420 318 L318 356" fill="#160b06"/>
+        <rect x="-300" y="330" width="120" height="26" fill="#1d0f08"/><rect x="200" y="322" width="110" height="30" fill="#1d0f08"/>
+        ${[-170, 20, 200].map((mx, i) => {
+          const top = 90 + i % 2 * 30, h = 360 - top;
+          return `<path d="M${mx} 356 L${mx} ${top}" stroke="#140a05" stroke-width="9"/>
+            <path d="M${mx - 90} ${top + h * .18} Q${mx} ${top + h * .28} ${mx + 90} ${top + h * .18} L${mx + 80} ${top + h * .48} Q${mx} ${top + h * .56} ${mx - 80} ${top + h * .48}Z" fill="${T.accent}" opacity=".88"/>
+            <path d="M${mx - 74} ${top + h * .55} Q${mx} ${top + h * .63} ${mx + 74} ${top + h * .55} L${mx + 66} ${top + h * .82} Q${mx} ${top + h * .88} ${mx - 66} ${top + h * .82}Z" fill="${T.accent}" opacity=".7"/>
+            <path d="M${mx} ${top} L${mx - 150} 356 M${mx} ${top} L${mx + 150} 356" stroke="#140a05" stroke-width="2" opacity=".8"/>`;
+        }).join("")}
+        ${[-240, -120, 0, 120, 240].map((px) => `<rect x="${px - 8}" y="378" width="16" height="10" fill="${T.glow}" opacity=".55"/>`).join("")}
+      </g>`;
+      body += `<path d="M560 428 Q860 446 1160 424" stroke="${T.glow}" stroke-width="10" fill="none" opacity=".18" filter="url(#${id}blur)"/>`;
+      // cave mouth framing the scene, with timber supports
+      body += `<path d="M0 0 L1600 0 L1600 520 L1480 520 Q1500 300 1380 170 Q1180 40 820 50 Q420 50 230 170 Q90 280 120 520 L0 520Z" fill="#0a0503"/>`;
+      body += `<path d="${stalactites(r, W, 22, 120, 50, true)}" fill="#0a0503"/>`;
+      body += `<path d="M170 520 L200 200 M1430 520 L1390 200" stroke="#2a1608" stroke-width="22"/>`;
+      body += `<circle cx="214" cy="250" r="9" fill="${T.glow}"/><circle cx="214" cy="250" r="60" fill="${T.glow}" opacity=".3" filter="url(#${id}blur2)"/>`;
+      body += `<circle cx="1378" cy="250" r="9" fill="${T.glow}"/><circle cx="1378" cy="250" r="60" fill="${T.glow}" opacity=".3" filter="url(#${id}blur2)"/>`;
+      body += `<path d="${ridge(r, W, 486, 22, 70, false, H)}" fill="#060302"/>`;
+      body += `<g opacity=".6">${sparks(r, W, 440, 40, T.glow, 200)}</g>`;
+    } else if (motif === "keep") {
+      // a cursed keep on a cliff under a cold moon
+      body += `<circle cx="1180" cy="130" r="92" fill="#eef2ff" opacity=".9"/><circle cx="1180" cy="130" r="210" fill="${T.glow}" opacity=".16" filter="url(#${id}blur2)"/>`;
+      body += `<g filter="url(#${id}blur2)" opacity=".35"><ellipse cx="500" cy="160" rx="420" ry="34" fill="${T.fog}"/><ellipse cx="1300" cy="240" rx="360" ry="26" fill="${T.fog}"/></g>`;
+      body += `<path d="M0 520 L0 430 Q200 380 380 400 Q560 330 700 300 L1060 300 Q1200 350 1320 390 Q1460 400 1600 380 L1600 520Z" fill="#070912"/>`;
+      // keep: walls, towers with pointed roofs, lit windows
+      const k = "#0b0f1c", tower = (x, w, top, roof) => `<rect x="${x - w / 2}" y="${top}" width="${w}" height="${320 - top}" fill="${k}"/>
+        <path d="M${x - w / 2 - 8} ${top} L${x} ${top - roof} L${x + w / 2 + 8} ${top}Z" fill="${k}"/>
+        ${Array.from({ length: Math.floor((300 - top) / 46) }, (_, j) => (r() > .45 ? `<rect x="${x - 5}" y="${top + 26 + j * 46}" width="10" height="18" rx="5" fill="${T.glow}" opacity="${(.5 + r() * .4).toFixed(2)}"/>` : "")).join("")}`;
+      body += `<rect x="640" y="210" width="460" height="110" fill="${k}"/>`;
+      for (let c = 640; c < 1100; c += 28) body += `<rect x="${c}" y="196" width="16" height="16" fill="${k}"/>`;
+      body += tower(640, 70, 170, 70) + tower(1100, 76, 150, 80) + tower(800, 54, 120, 60) + tower(960, 96, 90, 100);
+      body += `<path d="M840 320 L840 270 Q870 236 900 270 L900 320Z" fill="${T.glow}" opacity=".25"/>`;
+      // bare trees
+      for (let i = 0; i < 9; i++) {
+        const x = (i < 5 ? 40 + i * 110 : 1180 + (i - 5) * 110) + r() * 40, h = 140 + r() * 120, b = 440 + r() * 30;
+        body += `<path d="M${x} ${b} L${x + 3} ${b - h} M${x + 2} ${b - h * .55} L${x - 30} ${b - h * .85} M${x + 2} ${b - h * .7} L${x + 34} ${b - h * .95} M${x + 2} ${b - h * .4} L${x + 26} ${b - h * .6}" stroke="#05060c" stroke-width="${4 + r() * 3}" stroke-linecap="round" fill="none"/>`;
+      }
+      body += `<path d="${ridge(r, W, 470, 26, 60, false, H)}" fill="#04050a"/>`;
+      body += `<g filter="url(#${id}blur2)" opacity=".7"><ellipse cx="400" cy="480" rx="520" ry="60" fill="${T.fog}"/><ellipse cx="1250" cy="490" rx="520" ry="54" fill="${T.fog}"/></g>`;
+      body += `<g opacity=".5">${sparks(r, W, 470, 30, T.glow, 260)}</g>`;
     } else {
       body += `<ellipse cx="800" cy="500" rx="800" ry="280" fill="url(#${id}glow)"/>`;
     }
