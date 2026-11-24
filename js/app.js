@@ -441,7 +441,7 @@
     const quals = [...new Set(rows.map((r) => r.item.quality || "common"))].sort((a, b) => QUAL_ORDER[a] - QUAL_ORDER[b]);
     const classes = Object.keys(CL.CLASSES).filter((c) => rows.some((r) => r.suit && r.suit.some((s) => s.cls === c)));
     const prev = lootState[d.id] || {};
-    const state = lootState[d.id] = { q: "", slot: "", type: "", src: "", cls: prev.cls || null, quals: new Set(quals), sort: prev.sort || "src", dir: prev.dir || 1 };
+    const state = lootState[d.id] = { q: "", slot: "", type: "", src: "", cls: prev.cls || null, spec: (prev.cls && prev.spec) || null, quals: new Set(quals), sort: prev.sort || "src", dir: prev.dir || 1 };
 
     el.innerHTML = `
       <section class="frame panel">
@@ -456,6 +456,7 @@
           <div class="class-filter" role="group" aria-label="${esc(t("loot.col.for"))}">
             ${classes.map((c) => `<button data-c="${c}" aria-pressed="${state.cls === c}" title="${esc(CL.className(c, lang()))}">${CL.strip([{ cls: c, specs: Object.keys(CL.CLASSES[c].specs), all: true }], lang())}</button>`).join("")}
           </div>
+          <div class="spec-filter" id="specFilter" role="group" aria-label="${esc(t("finder.spec"))}"></div>
         </div>
         <div class="table-scroll"><table class="loot-table">
           <thead><tr>
@@ -483,7 +484,10 @@
         if (state.slot && it.slot !== state.slot) return false;
         if (state.type && it.type !== state.type) return false;
         if (state.src && r.srcName !== state.src) return false;
-        if (state.cls && !(r.suit && r.suit.some((s) => s.cls === state.cls))) return false;
+        if (state.cls) {
+          const s = r.suit && r.suit.find((x) => x.cls === state.cls);
+          if (!s || (state.spec && !s.specs.includes(state.spec))) return false;
+        }
         if (q && !`${it.name} ${arr(it.stats).join(" ")} ${arr(it.effects).join(" ")} ${it.slot} ${it.type} ${r.srcName}`.toLowerCase().includes(q)) return false;
         return true;
       }).sort((a, b) => { const x = key(a), y = key(b); return (typeof x === "string" ? x.localeCompare(y, lang()) : x - y) * state.dir; });
@@ -505,11 +509,30 @@
     el.querySelectorAll(".qchip").forEach((b) => (b.onclick = () => {
       const q = b.dataset.q, on = !state.quals.has(q); on ? state.quals.add(q) : state.quals.delete(q); b.setAttribute("aria-pressed", on); draw();
     }));
+    // spec circles appear next to the class icons once a class is picked
+    function renderSpecs() {
+      const box = document.getElementById("specFilter");
+      if (!state.cls) { box.innerHTML = ""; box.classList.remove("open"); return; }
+      const C = CL.CLASSES[state.cls];
+      box.innerHTML = `<span class="spec-sep" aria-hidden="true"></span>` + Object.entries(C.specs).map(([k, sp]) => {
+        const label = `${CL.className(state.cls, lang())} – ${lang() === "fr" ? sp[2] : sp[1]}`;
+        return `<button data-s="${k}" aria-pressed="${state.spec === k}" title="${esc(label)}" aria-label="${esc(label)}">${CL.strip([{ cls: state.cls, specs: [k], all: false }], lang())}</button>`;
+      }).join("");
+      box.classList.add("open");
+      box.querySelectorAll("[data-s]").forEach((b) => (b.onclick = () => {
+        state.spec = state.spec === b.dataset.s ? null : b.dataset.s;
+        box.querySelectorAll("[data-s]").forEach((x) => x.setAttribute("aria-pressed", x.dataset.s === state.spec));
+        draw();
+      }));
+    }
     el.querySelectorAll(".class-filter [data-c]").forEach((b) => (b.onclick = () => {
       state.cls = state.cls === b.dataset.c ? null : b.dataset.c;
+      state.spec = null;
       el.querySelectorAll(".class-filter [data-c]").forEach((x) => x.setAttribute("aria-pressed", x.dataset.c === state.cls));
+      renderSpecs();
       draw();
     }));
+    renderSpecs();
     el.querySelectorAll("th[data-sort]").forEach((th) => (th.onclick = () => { if (state.sort === th.dataset.sort) state.dir *= -1; else { state.sort = th.dataset.sort; state.dir = 1; } draw(); }));
     draw();
   }

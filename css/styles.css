@@ -578,3 +578,14 @@ select.sel:disabled { opacity: .45; cursor: not-allowed; }
 .quest.done .qmark { color: #7dff6a; text-shadow: 0 0 10px rgba(125,255,106,.5), 0 2px 0 #000; }
 .quest.done h3 { text-decoration: line-through; text-decoration-color: rgba(125,255,106,.6); }
 .dcard-body .checked { font: 11.5px var(--f-ui); color: var(--text-faint); letter-spacing: .06em; margin-top: 2px; }
+
+/* ---------- spec filter (appears after a class is picked) ---------- */
+.spec-filter { display: flex; align-items: center; gap: 4px; }
+.spec-filter.open { animation: specIn .25s ease both; }
+@keyframes specIn { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
+.spec-sep { width: 1px; height: 24px; margin: 0 6px 0 4px; background: linear-gradient(180deg, transparent, var(--gold-lo), transparent); }
+.spec-filter button { all: unset; cursor: pointer; border-radius: 50%; }
+.spec-filter button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.spec-filter .cbadge { width: 28px; height: 28px; opacity: .4; cursor: pointer; }
+.spec-filter button[aria-pressed="true"] .cbadge { opacity: 1; transform: scale(1.08); box-shadow: 0 0 0 1px #000, 0 0 10px -1px var(--cc); }
+.spec-filter button:hover .cbadge { opacity: .85; }
