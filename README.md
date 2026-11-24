@@ -16,6 +16,8 @@ Then open http://localhost:8640. Opening `index.html` straight from disk also wo
 |---|---|
 | `index.html` | Page shell; loads the data files and scripts |
 | `css/styles.css` | WoW-styled UI (frames, tooltips, item-quality colours, themes) |
+| `assets/icons`, `assets/maps` | Local copies of the Blizzard game icons and map renders (from Wowhead's CDN). The site uses these first and falls back to Wowhead if one is missing. Refresh with `python tools/fetch-assets.py` |
+| `tools/check.py` | Data checker. Runs automatically before every commit (`git config core.hooksPath tools/hooks`, already set in this copy) |
 | `fonts/` | Self-hosted Cinzel, Marcellus and Inter (Fontsource 5.3.0, SIL Open Font License); no Google Fonts |
 | `js/i18n.js` | English/French interface text and the language switch (remembered per browser; `?lang=fr` also works) |
 | `js/art.js` | Real game icons from Wowhead's CDN, drawn over original SVG art used as an offline fallback; banners and boss portraits |
@@ -40,6 +42,7 @@ Then open http://localhost:8640. Opening `index.html` straight from disk also wo
 2. Add `<script src="data/<new-id>.js"></script>` (and the `data/fr/` one) to `index.html`.
 3. Add a layout to `data/maps.js`. WoW Forever map renders live at `https://wow.zamimg.com/images/wow/classicplus/maps/enus/original/<zoneId>.jpg` (the zone id is on the dungeon's Wowhead page). Without one, the map falls back to the `map.areas` diagram from the data file.
 4. Add `{ id, theme, motif }` to the right section in `data/catalog.js`.
+5. Run `python tools/fetch-assets.py` to download the new icons and map, then `python tools/check.py` to check everything.
    - Themes: `fire`, `stone`, `wild`, `plague`. Add more under `themes`.
    - Motifs: `lava`, `forge`, `cavern`, `ruins`.
 

@@ -13,6 +13,8 @@
   const t = (k, v) => window.I18n.t(k, v);
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const layoutFor = (id) => (window.MAP_LAYOUTS || {})[id] || null;
+  // local copy downloaded by tools/fetch-assets.py
+  const localMap = (url) => `assets/maps/${String(url).split("?")[0].split("/").pop()}`;
 
   /* ---------- geometry helpers ---------- */
   function smoothClosed(p) {
@@ -148,7 +150,7 @@
       </defs>
       <rect width="${W}" height="${H}" fill="#050403"/>
       <g class="vp">
-        <image class="game-map" href="${esc(L.image)}" x="${(-x0 * iw / 100).toFixed(1)}" y="${(-y0 * ih / 100).toFixed(1)}" width="${iw}" height="${ih}" preserveAspectRatio="none" filter="url(#${ids}lift)"/>`;
+        <image class="game-map" href="${esc(localMap(L.image))}" x="${(-x0 * iw / 100).toFixed(1)}" y="${(-y0 * ih / 100).toFixed(1)}" width="${iw}" height="${ih}" preserveAspectRatio="none" filter="url(#${ids}lift)"/>`;
 
     // room labels (hover for description)
     svg += `<g class="labels">${areas.filter((a) => L.labels && L.labels[a.id]).map((a) => {
@@ -166,8 +168,12 @@
     host.innerHTML = svg;
     const el = host.querySelector("svg");
     const api = wire(el, { W, H, k, route, routePts, stepIdx, stepPos, bosses, rares: rares.map((x) => x.r), areas, hooks });
-    // if Wowhead's image can't be loaded, fall back to the diagram
-    el.querySelector("image.game-map").addEventListener("error", () => { const a = renderDiagram(host, d, themeKey, hooks, null); Object.assign(api, a); });
+    // local copy -> Wowhead's CDN -> diagram
+    const imgEl = el.querySelector("image.game-map");
+    imgEl.addEventListener("error", () => {
+      if (imgEl.getAttribute("href") !== L.image) { imgEl.setAttribute("href", L.image); return; }
+      const a = renderDiagram(host, d, themeKey, hooks, null); Object.assign(api, a);
+    });
     return api;
   }
 

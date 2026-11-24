@@ -295,7 +295,9 @@ def main():
     # local asset copies (see tools/fetch-assets.py)
     icon_dir = os.path.join(ROOT, "assets", "icons")
     if os.path.isdir(icon_dir):
-        for name in sorted(icon_names(*all_en)):
+        classes_js = io.open(os.path.join(ROOT, "js", "classes.js"), encoding="utf-8").read()
+        class_icons = set(re.findall(r'"((?:classicon|ability|spell)_[a-z0-9_]+)"', classes_js))
+        for name in sorted(icon_names(*all_en) | class_icons):
             if not os.path.exists(os.path.join(icon_dir, f"{name}.jpg")):
                 err(f"icon '{name}' has not been downloaded (run: python tools/fetch-assets.py)")
         for did, L in layouts.items():

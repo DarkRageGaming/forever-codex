@@ -261,9 +261,18 @@
     const h = o && o.iconHint;
     return h && /^[a-z0-9_]+$/.test(h) && h.includes("_") ? h : null;
   };
+  // Local copy first (assets/, see tools/fetch-assets.py), then Wowhead's CDN, then the drawn SVG underneath.
+  const LOCAL_ICON = (name) => `assets/icons/${name}.jpg`;
+  function iconImg(name) {
+    return `<img src="${LOCAL_ICON(name)}" data-cdn="${ICON_URL(name)}" alt="" loading="lazy" decoding="async" onerror="Art.iconFail(this)">`;
+  }
+  function iconFail(img) {
+    if (img.dataset.cdn && !img.dataset.tried) { img.dataset.tried = "1"; img.src = img.dataset.cdn; }
+    else img.remove();
+  }
   function itemIcon(it) {
     const q = QUALITY[it.quality] || QUALITY.common, name = iconName(it);
-    return `<span class="icon wicon" style="--q:${q}">${svgItemIcon(it)}${name ? `<img src="${ICON_URL(name)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}</span>`;
+    return `<span class="icon wicon" style="--q:${q}">${svgItemIcon(it)}${name ? iconImg(name) : ""}</span>`;
   }
   function svgItemIcon(it, size) {
     const id = nextId("i"), q = QUALITY[it.quality] || QUALITY.common, kind = classifyItem(it), [m1, m2] = material(it);
@@ -408,7 +417,7 @@
   }
   function abilityIcon(a) {
     const name = iconName(a);
-    return `<span class="aicon wicon ab">${svgAbilityIcon(a)}${name ? `<img src="${ICON_URL(name)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}</span>`;
+    return `<span class="aicon wicon ab">${svgAbilityIcon(a)}${name ? iconImg(name) : ""}</span>`;
   }
   function svgAbilityIcon(a) {
     const id = nextId("a"), k = classifyAbility(a);
@@ -443,5 +452,5 @@
     reset: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/></svg>`
   };
 
-  window.Art = { banner, itemIcon, portrait, abilityIcon, ROLE, UI, esc, hash, rng, theme, classifyItem, classifyCreature, QUALITY, ICON_URL };
+  window.Art = { banner, itemIcon, portrait, abilityIcon, ROLE, UI, esc, hash, rng, theme, classifyItem, classifyCreature, QUALITY, ICON_URL, iconImg, iconFail };
 })();

@@ -193,7 +193,7 @@
 
   // a small class/spec icon with fallback letter underneath the real image
   function badge(icon, color, letter, label, data) {
-    return `<span class="cbadge" style="--cc:${color}" data-cls="${esc(data)}" aria-label="${esc(label)}" role="img"><b>${esc(letter)}</b><img src="${ICON(icon)}" alt="" loading="lazy" onerror="this.remove()"></span>`;
+    return `<span class="cbadge" style="--cc:${color}" data-cls="${esc(data)}" aria-label="${esc(label)}" role="img"><b>${esc(letter)}</b>${window.Art.iconImg(icon)}</span>`;
   }
   /** icon strip for an item */
   function strip(suit, lang) {
