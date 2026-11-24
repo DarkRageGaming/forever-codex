@@ -136,6 +136,7 @@
         <div class="eyebrow">${t("home.eyebrow")}</div>
         <h1>${t("home.title")}</h1>
         <p>${t("home.lead")}</p>
+        <div class="hero-cta"><a class="btn" href="#/loot">${UI.loot} ${t("finder.cta")}</a></div>
       </section>`;
     C.sections.forEach((sec) => {
       const ready = sec.entries.filter((e) => has(e.id));
@@ -486,6 +487,141 @@
     </article>`).join("")}</div>` : `<div class="frame panel empty">${t("q.none")}</div>`;
   }
 
+  /* =========================================================
+     LOOT FINDER: every drop from every dungeon in one table
+     ========================================================= */
+  function finder(params) {
+    applyTheme("stone");
+    setNav("__finder");
+    if (mapApi) { mapApi.stop(); mapApi = null; }
+    ITEMS.length = 0;
+    const rows = [];
+    C.sections.flatMap((s) => s.entries).filter((e) => has(e.id)).forEach((e) => {
+      const d = data(e.id);
+      allLoot(d).forEach((r) => {
+        const s = setOf(d, r.item.name);
+        if (s && !r.item.set) r.item.set = s.name;
+        rows.push({ ...r, did: d.id, dungeon: d.name, suit: suitOf(r.item), idx: regItem(r.item, `${r.src} · ${d.name}`) });
+      });
+    });
+    const uniq = (f) => [...new Set(rows.map(f).filter(Boolean))].sort((a, b) => String(a).localeCompare(b, lang()));
+    const slots = uniq((r) => r.item.slot), types = uniq((r) => r.item.type);
+    const dungeons = C.sections.flatMap((s) => s.entries).filter((e) => has(e.id)).map((e) => ({ id: e.id, name: data(e.id).name }));
+    const quals = [...new Set(rows.map((r) => r.item.quality || "common"))].sort((a, b) => QUAL_ORDER[a] - QUAL_ORDER[b]);
+    const st = {
+      q: params.get("q") || "", cls: CL.CLASSES[params.get("cls")] ? params.get("cls") : "", spec: params.get("spec") || "",
+      min: params.get("min") || "", max: params.get("max") || "", slot: params.get("slot") || "", type: params.get("type") || "",
+      dg: params.get("dg") || "", sort: params.get("sort") || "req", dir: +params.get("dir") || 1,
+      quals: new Set(params.get("ql") ? params.get("ql").split(",") : quals)
+    };
+    if (st.cls && !CL.CLASSES[st.cls].specs[st.spec]) st.spec = "";
+    const clsOpts = () => Object.keys(CL.CLASSES).map((c) => `<option value="${c}" ${st.cls === c ? "selected" : ""}>${esc(CL.className(c, lang()))}</option>`).join("");
+    const specOpts = () => st.cls ? Object.entries(CL.CLASSES[st.cls].specs).map(([k, sp]) => `<option value="${k}" ${st.spec === k ? "selected" : ""}>${esc(lang() === "fr" ? sp[2] : sp[1])}</option>`).join("") : "";
+
+    app.innerHTML = `<div class="wrap fade-in">
+      <section class="hero finder-hero">
+        <div class="eyebrow">${t("finder.eyebrow")}</div>
+        <h1>${t("finder.title")}</h1>
+        <p>${t("finder.lead")}</p>
+      </section>
+      <section class="frame panel">
+        <div class="loot-filters">
+          <label class="search">${UI.search}<input id="fq" type="search" value="${esc(st.q)}" placeholder="${esc(t("loot.search"))}" aria-label="${esc(t("loot.search"))}"></label>
+          <select class="sel" id="fcls" aria-label="${esc(t("finder.class"))}"><option value="">${t("loot.allClasses")}</option>${clsOpts()}</select>
+          <select class="sel" id="fspec" aria-label="${esc(t("finder.spec"))}" ${st.cls ? "" : "disabled"}><option value="">${t("finder.anySpec")}</option>${specOpts()}</select>
+          <span class="lvl"><span>${t("finder.level")}</span>
+            <input class="num" id="fmin" type="number" min="1" max="60" inputmode="numeric" value="${esc(st.min)}" placeholder="${t("finder.from")}" aria-label="${esc(t("finder.from"))}">
+            <span>–</span>
+            <input class="num" id="fmax" type="number" min="1" max="60" inputmode="numeric" value="${esc(st.max)}" placeholder="${t("finder.to")}" aria-label="${esc(t("finder.to"))}"></span>
+        </div>
+        <div class="loot-filters">
+          <select class="sel" id="fslot" aria-label="${esc(t("loot.col.slot"))}"><option value="">${t("loot.allSlots")}</option>${slots.map((s) => `<option ${st.slot === s ? "selected" : ""}>${esc(s)}</option>`).join("")}</select>
+          <select class="sel" id="ftype" aria-label="${esc(t("loot.col.type"))}"><option value="">${t("loot.allTypes")}</option>${types.map((s) => `<option ${st.type === s ? "selected" : ""}>${esc(s)}</option>`).join("")}</select>
+          <select class="sel" id="fdg" aria-label="${esc(t("finder.dungeon"))}"><option value="">${t("finder.allDungeons")}</option>${dungeons.map((x) => `<option value="${x.id}" ${st.dg === x.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>
+          <div class="qchips" aria-label="${esc(t("loot.quality"))}">${quals.map((q) => `<button class="qchip q-${q}" style="color:var(--q-${q === "rare" ? "rare-text" : q})" data-q="${q}" aria-pressed="${st.quals.has(q)}" title="${esc(t("q." + q))}"></button>`).join("")}</div>
+          <span class="spacer" style="flex:1"></span>
+          <button class="btn ghost" id="freset">${UI.reset} ${t("finder.reset")}</button>
+        </div>
+        <p class="finder-count" id="fcount" aria-live="polite"></p>
+        <div class="table-scroll"><table class="loot-table">
+          <thead><tr>
+            <th data-sort="name">${t("loot.col.item")} <span class="arr"></span></th>
+            <th data-sort="slot">${t("loot.col.slot")} <span class="arr"></span></th>
+            <th data-sort="type" class="hide-sm">${t("loot.col.type")} <span class="arr"></span></th>
+            <th data-sort="req">${t("loot.col.req")} <span class="arr"></span></th>
+            <th>${t("loot.col.for")}</th>
+            <th data-sort="dg">${t("finder.dungeon")} <span class="arr"></span></th>
+            <th data-sort="drop" class="hide-sm">${t("loot.col.drop")} <span class="arr"></span></th>
+          </tr></thead>
+          <tbody id="fbody"></tbody>
+        </table></div>
+        <p class="loot-note">${t("loot.forNote")}</p>
+      </section>
+    </div>`;
+
+    const body = document.getElementById("fbody");
+    const num = (v) => (v === "" || v == null ? null : +v);
+    const key = (r) => ({ name: r.item.name, slot: r.item.slot || "", type: r.item.type || "", req: +r.item.reqLevel || 0, dg: r.dungeon, drop: parseFloat(String(r.item.dropRate).replace(",", ".")) || 0 })[st.sort];
+    function syncUrl() {
+      const p = new URLSearchParams();
+      ["q", "cls", "spec", "min", "max", "slot", "type", "dg"].forEach((k) => st[k] && p.set(k, st[k]));
+      if (st.sort !== "req") p.set("sort", st.sort);
+      if (st.dir !== 1) p.set("dir", st.dir);
+      if (st.quals.size !== quals.length) p.set("ql", [...st.quals].join(","));
+      const qs = p.toString();
+      history.replaceState(null, "", "#/loot" + (qs ? "?" + qs : ""));
+    }
+    function draw() {
+      const q = st.q.toLowerCase(), lo = num(st.min), hi = num(st.max);
+      const list = rows.filter((r) => {
+        const it = r.item, req = +it.reqLevel || 0;
+        if (!st.quals.has(it.quality || "common")) return false;
+        if (st.slot && it.slot !== st.slot) return false;
+        if (st.type && it.type !== st.type) return false;
+        if (st.dg && r.did !== st.dg) return false;
+        if (lo != null && req && req < lo) return false;
+        if (hi != null && req > hi) return false;
+        if (st.cls) {
+          const s = r.suit && r.suit.find((x) => x.cls === st.cls);
+          if (!s || (st.spec && !s.specs.includes(st.spec))) return false;
+        }
+        if (q && !`${it.name} ${arr(it.stats).join(" ")} ${arr(it.effects).join(" ")} ${it.slot} ${it.type} ${r.srcName} ${r.dungeon}`.toLowerCase().includes(q)) return false;
+        return true;
+      }).sort((a, b) => { const x = key(a), y = key(b); return (typeof x === "string" ? x.localeCompare(y, lang()) : x - y) * st.dir || a.item.name.localeCompare(b.item.name, lang()); });
+      body.innerHTML = list.map((r) => `<tr class="row">
+        <td><div class="cell-item" tabindex="0" data-item="${r.idx}">${itemIcon(r.item)}<span class="q-${esc(r.item.quality || "common")}" style="font-family:var(--f-ui)">${esc(r.item.name)}</span></div></td>
+        <td>${esc(r.item.slot || "—")}</td>
+        <td class="hide-sm">${esc(r.item.type || "—")}</td>
+        <td>${esc(r.item.reqLevel || "—")}</td>
+        <td>${r.suit && r.suit.length ? CL.strip(r.suit, lang()) : `<span class="faint">${r.suit ? "—" : t("loot.anyone")}</span>`}</td>
+        <td><a href="#/d/${r.did}/${r.kind === "boss" ? `bosses/${esc(r.srcId)}` : "loot"}">${esc(r.dungeon)}</a><div class="faint">${esc(r.srcName)}</div></td>
+        <td class="hide-sm">${esc(r.item.dropRate || "—")}</td>
+      </tr>`).join("") || `<tr><td colspan="7" class="empty">${t("loot.empty")}</td></tr>`;
+      document.getElementById("fcount").textContent = t("finder.count", { n: list.length, total: rows.length });
+      app.querySelectorAll("th[data-sort] .arr").forEach((a) => (a.textContent = a.parentElement.dataset.sort === st.sort ? (st.dir > 0 ? "▲" : "▼") : ""));
+      syncUrl();
+    }
+    const on = (id, ev, fn) => document.getElementById(id).addEventListener(ev, fn);
+    on("fq", "input", (e) => { st.q = e.target.value; draw(); });
+    on("fcls", "change", (e) => {
+      st.cls = e.target.value; st.spec = "";
+      const sp = document.getElementById("fspec");
+      sp.innerHTML = `<option value="">${t("finder.anySpec")}</option>${specOpts()}`; sp.disabled = !st.cls; draw();
+    });
+    on("fspec", "change", (e) => { st.spec = e.target.value; draw(); });
+    on("fmin", "input", (e) => { st.min = e.target.value; draw(); });
+    on("fmax", "input", (e) => { st.max = e.target.value; draw(); });
+    on("fslot", "change", (e) => { st.slot = e.target.value; draw(); });
+    on("ftype", "change", (e) => { st.type = e.target.value; draw(); });
+    on("fdg", "change", (e) => { st.dg = e.target.value; draw(); });
+    on("freset", "click", () => { history.replaceState(null, "", "#/loot"); finder(new URLSearchParams()); });
+    app.querySelectorAll(".qchip").forEach((b) => (b.onclick = () => {
+      const q = b.dataset.q, onq = !st.quals.has(q); onq ? st.quals.add(q) : st.quals.delete(q); b.setAttribute("aria-pressed", onq); draw();
+    }));
+    app.querySelectorAll("th[data-sort]").forEach((th) => (th.onclick = () => { if (st.sort === th.dataset.sort) st.dir *= -1; else { st.sort = th.dataset.sort; st.dir = 1; } draw(); }));
+    draw();
+  }
+
   function notFound() {
     app.innerHTML = `<div class="wrap"><div class="frame panel empty" style="margin-top:40px">${t("notFound")} <a href="#/">${t("backHome")}</a></div></div>`;
   }
@@ -493,7 +629,8 @@
   /* ---------- nav, static text, language toggle ---------- */
   const topnav = document.getElementById("topnav");
   function buildNav() {
-    topnav.innerHTML = C.sections.flatMap((s) => s.entries).filter((e) => has(e.id)).map((e) => `<a href="#/d/${e.id}/overview" data-id="${e.id}">${esc(data(e.id).name)}</a>`).join("");
+    topnav.innerHTML = C.sections.flatMap((s) => s.entries).filter((e) => has(e.id)).map((e) => `<a href="#/d/${e.id}/overview" data-id="${e.id}">${esc(data(e.id).name)}</a>`).join("") +
+      `<a href="#/loot" data-id="__finder" class="nav-finder">${UI.loot}${t("nav.finder")}</a>`;
     topnav.setAttribute("aria-label", t("section.dungeons"));
   }
   function setNav(id) { topnav.querySelectorAll("a").forEach((a) => a.classList.toggle("active", a.dataset.id === id)); topnav.classList.remove("open"); }
@@ -521,12 +658,14 @@
   let last = "";
   function render() {
     tooltip.hidden = true;
-    const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
+    const [path, query] = location.hash.replace(/^#\/?/, "").split("?");
+    const parts = path.split("/").filter(Boolean);
     if (parts[0] === "d" && parts[1]) dungeon(parts[1], parts[2] || "overview", parts[3]);
+    else if (parts[0] === "loot") finder(new URLSearchParams(query || ""));
     else home();
   }
   function route() {
-    const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
+    const parts = location.hash.replace(/^#\/?/, "").split("?")[0].split("/").filter(Boolean);
     const key = parts.slice(0, 3).join("/");
     render();
     if (key !== last) window.scrollTo({ top: 0, behavior: "instant" });

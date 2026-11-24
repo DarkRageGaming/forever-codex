@@ -533,3 +533,17 @@ select.sel option { background: #15110d; }
 .map-canvas .game-map { image-rendering: auto; }
 .map-canvas.is-image { display: flex; justify-content: center; }
 .map-canvas.is-image svg { width: 100%; height: auto; max-height: min(78vh, 760px); }
+
+/* ---------- loot finder ---------- */
+.finder-hero { padding-bottom: 24px; }
+.hero-cta { margin-top: 22px; display: flex; justify-content: center; }
+.topnav .nav-finder { display: inline-flex; align-items: center; gap: 6px; color: var(--gold); }
+.topnav .nav-finder svg { width: 16px; height: 16px; }
+.lvl { display: inline-flex; align-items: center; gap: 6px; font: 13px var(--f-ui); color: var(--text-dim); }
+input.num {
+  width: 64px; padding: 9px 8px; border-radius: 8px; background: rgba(0,0,0,.45); border: 1px solid #3a2e20;
+  color: var(--text); font: 13.5px var(--f-body); -moz-appearance: textfield;
+}
+input.num::placeholder { color: var(--text-faint); }
+select.sel:disabled { opacity: .45; cursor: not-allowed; }
+.finder-count { font: 13px var(--f-ui); color: var(--text-dim); margin: 0 2px 4px; letter-spacing: .04em; }

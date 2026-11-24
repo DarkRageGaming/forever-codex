@@ -64,6 +64,12 @@
       "tt.damage": "{d} Damage", "tt.speed": "Speed {s}", "tt.dps": "({d} damage per second)", "tt.armor": "{a} Armor",
       "tt.req": "Requires Level {n}", "tt.ilvl": "Item Level {n}", "tt.unique": "Unique", "tt.for": "Suited to",
 
+      "nav.finder": "Loot Finder",
+      "finder.eyebrow": "All dungeons · All drops", "finder.title": "Loot Finder",
+      "finder.lead": "Search every drop from every dungeon at once. Pick your class and spec and your level to see what's worth running for.",
+      "finder.cta": "Find loot for my class", "finder.class": "Class", "finder.spec": "Specialisation", "finder.anySpec": "Any spec",
+      "finder.level": "Req. level", "finder.from": "from", "finder.to": "to", "finder.dungeon": "Dungeon", "finder.allDungeons": "All dungeons",
+      "finder.reset": "Clear filters", "finder.count": "{n} of {total} items",
       "faction.Horde": "Horde", "faction.Alliance": "Alliance", "faction.Both": "Both factions",
       "q.poor": "Poor", "q.common": "Common", "q.uncommon": "Uncommon", "q.rare": "Rare", "q.epic": "Epic", "q.legendary": "Legendary",
       "notFound": "That guide isn't here yet.", "backHome": "Back to all dungeons"
@@ -126,6 +132,12 @@
       "tt.damage": "Dégâts : {d}", "tt.speed": "Vitesse {s}", "tt.dps": "({d} dégâts par seconde)", "tt.armor": "Armure : {a}",
       "tt.req": "Niveau {n} requis", "tt.ilvl": "Niveau d'objet {n}", "tt.unique": "Unique", "tt.for": "Convient à",
 
+      "nav.finder": "Recherche de butin",
+      "finder.eyebrow": "Tous les donjons · Tout le butin", "finder.title": "Recherche de butin",
+      "finder.lead": "Parcourez tout le butin de tous les donjons d'un coup. Choisissez votre classe, votre spécialisation et votre niveau pour voir ce qui vaut le détour.",
+      "finder.cta": "Trouver du butin pour ma classe", "finder.class": "Classe", "finder.spec": "Spécialisation", "finder.anySpec": "Toutes les spécialisations",
+      "finder.level": "Niv. requis", "finder.from": "de", "finder.to": "à", "finder.dungeon": "Donjon", "finder.allDungeons": "Tous les donjons",
+      "finder.reset": "Effacer les filtres", "finder.count": "{n} objets sur {total}",
       "faction.Horde": "Horde", "faction.Alliance": "Alliance", "faction.Both": "Les deux factions",
       "q.poor": "Médiocre", "q.common": "Courant", "q.uncommon": "Inhabituel", "q.rare": "Rare", "q.epic": "Épique", "q.legendary": "Légendaire",
       "notFound": "Ce guide n'existe pas encore.", "backHome": "Retour aux donjons"
