@@ -17,6 +17,7 @@ Then open http://localhost:8640. Opening `index.html` straight from disk also wo
 | `index.html` | Page shell; loads the data files and scripts |
 | `css/styles.css` | WoW-styled UI (frames, tooltips, item-quality colours, themes) |
 | `assets/icons`, `assets/maps` | Local copies of the Blizzard game icons and map renders (from Wowhead's CDN). The site uses these first and falls back to Wowhead if one is missing. Refresh with `python tools/fetch-assets.py` |
+| `tools/map-editor.html` | Map marker editor. Open http://localhost:8640/tools/map-editor.html, drag the entrance, bosses, labels and route steps into place, then copy the output over that dungeon's entry in `data/maps.js` |
 | `tools/check.py` | Data checker. Runs automatically before every commit (`git config core.hooksPath tools/hooks`, already set in this copy) |
 | `fonts/` | Self-hosted Cinzel, Marcellus and Inter (Fontsource 5.3.0, SIL Open Font License); no Google Fonts |
 | `js/i18n.js` | English/French interface text and the language switch (remembered per browser; `?lang=fr` also works) |

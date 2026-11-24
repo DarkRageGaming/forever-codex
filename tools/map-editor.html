@@ -1,0 +1,705 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Map Marker Editor</title>
+<style>
+  :root { --bg:#111418; --panel:#1a1e24; --line:#2c323b; --text:#dde2e8; --dim:#8b95a3; --gold:#f0c050; --cyan:#4fd1ff; --red:#ff5a3a; --blue:#7fc0ff; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, "Segoe UI", Arial, sans-serif; }
+  header { padding: 10px 16px 0; }
+  h1 { font-size: 18px; margin: 0 0 6px; }
+  .help { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; color: var(--dim); font-size: 13px; }
+  .help b { color: var(--text); }
+  .help ul { margin: 4px 0 0; padding-left: 18px; }
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 16px; }
+  .toolbar label { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  select, input, button, textarea { font: inherit; color: var(--text); background: #0d1014; border: 1px solid var(--line); border-radius: 4px; }
+  select { padding: 4px 6px; min-width: 220px; }
+  input[type=number] { width: 64px; padding: 3px 4px; }
+  button { padding: 4px 10px; cursor: pointer; background: #252b34; }
+  button:hover { background: #303845; }
+  button:disabled { opacity: .45; cursor: default; }
+  #cropBox { display: inline-flex; align-items: center; gap: 6px; }
+  #cropBox.hidden { display: none; }
+  .readout { font-family: Consolas, monospace; color: var(--cyan); min-width: 280px; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 12px; padding: 0 16px; }
+  #mapWrap { position: relative; background: #000; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  #map { display: block; width: 100%; height: calc(100vh - 250px); min-height: 520px; touch-action: none; user-select: none; }
+  #mapStatus { position: absolute; left: 8px; bottom: 6px; color: #ff9a80; font-size: 12px; pointer-events: none; }
+  #bgLayer, #overLayer, #gridLayer { pointer-events: none; }
+  [data-sel] { cursor: grab; }
+  [data-resize] { cursor: nwse-resize; }
+  .t { paint-order: stroke; stroke: #000; stroke-linejoin: round; font-family: system-ui, Arial, sans-serif; }
+  aside { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; height: calc(100vh - 250px); min-height: 520px; overflow-y: auto; padding: 8px; }
+  .selbox { background: #0d1014; border: 1px solid var(--line); border-radius: 5px; padding: 8px; margin-bottom: 8px; position: sticky; top: 0; z-index: 1; }
+  .selbox .btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .grp { margin: 10px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); }
+  .row { display: flex; align-items: center; gap: 6px; padding: 3px 6px; border-radius: 4px; cursor: pointer; }
+  .row:hover { background: #242a33; }
+  .row.on { background: #12384a; outline: 1px solid var(--cyan); }
+  .row.sub { padding-left: 24px; font-size: 12px; color: var(--dim); }
+  .row .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .xy { font-family: Consolas, monospace; font-size: 12px; color: var(--dim); white-space: nowrap; }
+  .sw { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .sw.entrance { background: var(--blue); } .sw.boss { background: var(--red); } .sw.rare { background: #bbb; }
+  .sw.label { background: var(--gold); border-radius: 2px; } .sw.step { background: #3a2a05; border: 2px solid var(--gold); }
+  .sw.via { background: var(--gold); width: 6px; height: 6px; } .sw.area { background: #2a2f38; border: 2px solid #c9a24a; border-radius: 2px; }
+  .missing .row { cursor: default; }
+  .missing button { padding: 1px 8px; font-size: 12px; }
+  .none { color: var(--dim); font-size: 12px; padding: 2px 6px; }
+  .out { padding: 12px 16px 24px; }
+  .outHead { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+  .outHead span { color: var(--dim); }
+  #copyMsg { color: var(--cyan); }
+  #output { width: 100%; height: 300px; padding: 8px; font: 12px/1.45 Consolas, monospace; resize: vertical; white-space: pre; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Map marker editor</h1>
+  <div class="help">
+    <b>Drag</b> any marker to move it (snaps to 0.1%; diagram rooms snap to 1 unit, drag the gold corner square to resize).
+    <b>Click</b> a marker or a row in the side panel to select it; <b>arrow keys</b> nudge it by 0.1 (<b>Shift</b>: 1.0; diagrams: 1 / 10), <b>Ctrl+Z</b> undoes, <b>Esc</b> deselects.
+    The "Missing" section lists bosses, areas and route steps that have no position yet. When done, press <b>Copy</b> under the map and paste the snippet over the dungeon's entry in <code>data/maps.js</code>.
+    Edits live in this tab only; reloading the page discards them.
+  </div>
+</header>
+
+<div class="toolbar">
+  <label>Dungeon <select id="dungeonSel"></select></label>
+  <label><input type="checkbox" id="optFull"> Show full image</label>
+  <label><input type="checkbox" id="optGrid"> Grid</label>
+  <label><input type="checkbox" id="optCross" checked> Crosshair</label>
+  <span id="cropBox">Crop
+    <label>x0 <input type="number" id="crop0" step="0.5" min="0" max="100"></label>
+    <label>y0 <input type="number" id="crop1" step="0.5" min="0" max="100"></label>
+    <label>x1 <input type="number" id="crop2" step="0.5" min="0" max="100"></label>
+    <label>y1 <input type="number" id="crop3" step="0.5" min="0" max="100"></label>
+  </span>
+  <button id="btnUndo" title="Ctrl+Z">Undo</button>
+  <button id="btnReset" title="Discard all edits for this dungeon">Reset dungeon</button>
+  <span id="readout" class="readout"></span>
+</div>
+
+<main>
+  <div id="mapWrap">
+    <svg id="map" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 683">
+      <image id="mapImg" x="0" y="0" width="1024" height="683" preserveAspectRatio="none"></image>
+      <g id="bgLayer"></g>
+      <g id="gridLayer"></g>
+      <g id="markLayer"></g>
+      <g id="overLayer"></g>
+    </svg>
+    <div id="mapStatus"></div>
+  </div>
+  <aside id="panel">
+    <div id="selBox" class="selbox"></div>
+    <div id="list"></div>
+    <div id="missing" class="missing"></div>
+  </aside>
+</main>
+
+<section class="out">
+  <div class="outHead">
+    <strong>Output</strong>
+    <span>Paste this over the dungeon's entry in data/maps.js</span>
+    <button id="btnCopy">Copy</button>
+    <span id="copyMsg"></span>
+  </div>
+  <textarea id="output" readonly spellcheck="false"></textarea>
+</section>
+
+<script src="../data/ragefire-chasm.js"></script>
+<script src="../data/hall-of-thanes.js"></script>
+<script src="../data/ruins-of-lordaeron.js"></script>
+<script src="../data/wailing-caverns.js"></script>
+<script src="../data/maps.js"></script>
+<script>
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const LAYOUTS = window.MAP_LAYOUTS || {};
+  const DUNGEONS = () => window.DUNGEONS || {};
+  const r1 = (v) => Math.round(v * 10) / 10;
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const f2 = (v) => (+v).toFixed(2);
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+
+  const S = { id: null, edits: {}, hist: {}, sel: null, drag: null, cursor: null, panelSel: null,
+    lastNudge: 0, lastNudgeSel: null, opt: { full: false, grid: false, cross: true } };
+
+  /* ---------- accessors ---------- */
+  const L = () => S.edits[S.id];
+  const D = () => DUNGEONS()[S.id] || {};
+  const isDiag = () => !!(L() && L().diagram);
+  const dAreas = () => (D().map && D().map.areas) || [];
+  function bossName(id) { const b = (D().bosses || []).find((x) => x.id === id); return b ? b.name : id; }
+  function areaName(id) { const a = dAreas().find((x) => x.id === id); return a ? a.name : id; }
+  function stepTitle(n) { const s = (D().route || []).find((x) => String(x.step) === String(n)); return s ? s.title : ""; }
+  function rareName(i) { const r = (D().rares || [])[i]; return r ? r.name : "Rare " + (i + 1); }
+  function stepKeys() { return Object.keys(L().steps || {}).sort((a, b) => a - b); }
+
+  /* ---------- coordinate systems ---------- */
+  // image mode: coords = percent of the full image, user units = image pixels
+  // diagram mode: coords = user units = 1000x700 canvas
+  function dims() { if (isDiag()) return { iw: 1000, ih: 700 }; const s = L().size || [1024, 683]; return { iw: s[0], ih: s[1] }; }
+  function limits() { return isDiag() ? [1000, 700] : [100, 100]; }
+  function toU(p) { if (isDiag()) return [p[0], p[1]]; const { iw, ih } = dims(); return [p[0] * iw / 100, p[1] * ih / 100]; }
+  function fromU(u) { if (isDiag()) return [u[0], u[1]]; const { iw, ih } = dims(); return [u[0] * 100 / iw, u[1] * 100 / ih]; }
+  function snapV(v) { return isDiag() ? Math.round(v) : r1(v); }
+  function validCrop(c) { return Array.isArray(c) && c.length === 4 && c.every((v) => isFinite(v)) && c[2] > c[0] && c[3] > c[1]; }
+  function viewBox() {
+    const { iw, ih } = dims();
+    if (isDiag()) return [0, 0, 1000, 700];
+    const c = L().crop;
+    if (S.opt.full || !validCrop(c)) return [0, 0, iw, ih];
+    return [c[0] * iw / 100, c[1] * ih / 100, (c[2] - c[0]) * iw / 100, (c[3] - c[1]) * ih / 100];
+  }
+  function kScale() { const m = $("map").getScreenCTM(); return m && m.a ? 1 / m.a : 1; }
+  function evtCoord(e) {
+    const svg = $("map"), m = svg.getScreenCTM(); if (!m) return null;
+    const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+    const u = pt.matrixTransform(m.inverse());
+    return fromU([u.x, u.y]);
+  }
+  function fmt(pt) {
+    if (!pt) return "-";
+    if (pt.length === 4) return `${Math.round(pt[0])}, ${Math.round(pt[1])}  ${Math.round(pt[2])}x${Math.round(pt[3])}`;
+    return isDiag() ? `${Math.round(pt[0])}, ${Math.round(pt[1])}` : `${(+pt[0]).toFixed(1)}, ${(+pt[1]).toFixed(1)}`;
+  }
+
+  /* ---------- selection ---------- */
+  // keys: entrance | boss:id | rare:i | label:id | step:n | via:n:i | area:id
+  function getPt(sel) {
+    if (!sel || !L()) return null;
+    const l = L(), [t, a, b] = sel.split(":");
+    switch (t) {
+      case "entrance": return l.entrance || null;
+      case "boss": return (l.bosses || {})[a] || null;
+      case "rare": return (l.rares || [])[+a] || null;
+      case "label": return (l.labels || {})[a] || null;
+      case "step": { const s = (l.steps || {})[a]; return s && s.at ? s.at : null; }
+      case "via": { const s = (l.steps || {})[a]; return s && s.via ? s.via[+b] || null : null; }
+      case "area": return (l.areas || {})[a] || null;
+    }
+    return null;
+  }
+  function selName(sel) {
+    if (!sel) return "";
+    const [t, a, b] = sel.split(":");
+    switch (t) {
+      case "entrance": return "Entrance";
+      case "boss": return "Boss: " + bossName(a);
+      case "rare": return "Rare: " + rareName(+a);
+      case "label": return "Label: " + areaName(a);
+      case "step": return `Step ${a}` + (stepTitle(a) ? ": " + stepTitle(a) : "");
+      case "via": return `Step ${a} via point ${+b + 1}`;
+      case "area": return "Room: " + areaName(a);
+    }
+    return sel;
+  }
+  function selStep() { if (!S.sel) return null; const [t, a] = S.sel.split(":"); return (t === "step" || t === "via") && (L().steps || {})[a] ? a : null; }
+
+  /* ---------- history ---------- */
+  function snapshot() { return JSON.stringify(L()); }
+  function pushHist(snap) { const h = S.hist[S.id] || (S.hist[S.id] = []); h.push(snap || snapshot()); if (h.length > 300) h.shift(); }
+  function undo() {
+    const h = S.hist[S.id]; if (!h || !h.length) return;
+    S.edits[S.id] = JSON.parse(h.pop());
+    if (S.sel && !getPt(S.sel)) S.sel = null;
+    syncCrop(); renderAll();
+  }
+
+  /* ---------- editing actions ---------- */
+  function centre() {
+    const vb = viewBox(), c = fromU([vb[0] + vb[2] / 2, vb[1] + vb[3] / 2]);
+    return [snapV(c[0]), snapV(c[1])];
+  }
+  function place(key) {
+    const l = L(), c = centre(), [t, a] = key.split(":");
+    pushHist();
+    switch (t) {
+      case "entrance": l.entrance = c; break;
+      case "boss": (l.bosses = l.bosses || {})[a] = c; break;
+      case "rare": { l.rares = l.rares || []; while (l.rares.length < +a) l.rares.push(null); l.rares[+a] = c; break; }
+      case "label": (l.labels = l.labels || {})[a] = c; break;
+      case "step": (l.steps = l.steps || {})[a] = { at: c, via: [] }; break;
+      case "area": {
+        const da = dAreas().find((x) => x.id === a) || {};
+        const w = +da.w || 150, h = +da.h || 90;
+        const x = isFinite(+da.x) && da.x != null ? +da.x : 500 - w / 2, y = isFinite(+da.y) && da.y != null ? +da.y : 350 - h / 2;
+        (l.areas = l.areas || {})[a] = [Math.round(clamp(x, 0, 1000 - w)), Math.round(clamp(y, 0, 700 - h)), Math.round(w), Math.round(h)];
+        break;
+      }
+    }
+    S.sel = key; renderAll();
+  }
+  function removeSel() {
+    if (!S.sel || !getPt(S.sel)) return;
+    const l = L(), [t, a, b] = S.sel.split(":");
+    pushHist();
+    switch (t) {
+      case "entrance": delete l.entrance; break;
+      case "boss": delete l.bosses[a]; break;
+      case "rare": l.rares[+a] = null; while (l.rares.length && !l.rares[l.rares.length - 1]) l.rares.pop(); break;
+      case "label": delete l.labels[a]; break;
+      case "step": delete l.steps[a]; break;
+      case "via": l.steps[a].via.splice(+b, 1); break;
+      case "area": delete l.areas[a]; break;
+    }
+    S.sel = t === "via" ? "step:" + a : null; renderAll();
+  }
+  function addVia(n) {
+    const l = L(), s = l.steps[n]; if (!s || !s.at) return;
+    const keys = stepKeys(), i = keys.indexOf(String(n));
+    let prev = null;
+    if (s.via && s.via.length) prev = s.via[s.via.length - 1];
+    else if (i > 0 && l.steps[keys[i - 1]].at) prev = l.steps[keys[i - 1]].at;
+    else prev = l.entrance || [s.at[0] - 2, s.at[1]];
+    pushHist();
+    s.via = s.via || [];
+    s.via.push([r1((prev[0] + s.at[0]) / 2), r1((prev[1] + s.at[1]) / 2)]);
+    S.sel = `via:${n}:${s.via.length - 1}`; renderAll();
+  }
+  function popVia(n) {
+    const s = L().steps[n]; if (!s || !s.via || !s.via.length) return;
+    pushHist(); s.via.pop();
+    if (S.sel && S.sel.startsWith("via:") && !getPt(S.sel)) S.sel = "step:" + n;
+    renderAll();
+  }
+  function moveTo(pt, x, y) {
+    const [mx, my] = limits();
+    if (pt.length === 4) { x = clamp(x, 0, mx - pt[2]); y = clamp(y, 0, my - pt[3]); }
+    else { x = clamp(x, 0, mx); y = clamp(y, 0, my); }
+    x = snapV(x); y = snapV(y);
+    if (x === pt[0] && y === pt[1]) return false;
+    pt[0] = x; pt[1] = y; return true;
+  }
+  function nudge(dx, dy) {
+    const pt = getPt(S.sel); if (!pt) return;
+    const now = Date.now(), before = snapshot();
+    if (moveTo(pt, pt[0] + dx, pt[1] + dy)) {
+      if (now - S.lastNudge > 700 || S.lastNudgeSel !== S.sel) pushHist(before);
+      S.lastNudge = now; S.lastNudgeSel = S.sel;
+      schedule(true);
+    }
+  }
+
+  /* ---------- rendering ---------- */
+  let raf = 0, fullPending = false;
+  function schedule(all) {
+    if (all) fullPending = true;
+    if (raf) return;
+    raf = requestAnimationFrame(() => {
+      raf = 0;
+      if (fullPending) { fullPending = false; renderMarks(); renderPanel(); renderOutput(); }
+      renderOver();
+    });
+  }
+  function renderAll() { renderStatic(); schedule(true); }
+
+  function renderStatic() {
+    const l = L(), svg = $("map"), img = $("mapImg"), vb = viewBox();
+    svg.setAttribute("viewBox", vb.join(" "));
+    const k = kScale(), { iw, ih } = dims();
+    let bg = "";
+    if (isDiag()) {
+      img.style.display = "none";
+      $("mapStatus").textContent = "";
+      bg = `<rect x="0" y="0" width="1000" height="700" fill="#15181d" stroke="#333" stroke-width="2"/>`;
+      if (l.outline) bg += `<path d="${esc(l.outline)}" fill="#1e232b" stroke="#6b5f48" stroke-width="8" stroke-linejoin="round" stroke-dasharray="30 8"/>`;
+    } else {
+      img.style.display = "";
+      img.setAttribute("width", iw); img.setAttribute("height", ih);
+      // local copy (tools/fetch-assets.py) first; the error handler falls back to the layout's URL
+      const want = l.image ? "../assets/maps/" + String(l.image).split("?")[0].split("/").pop() : "";
+      if (img.dataset.for !== l.image) { img.dataset.for = l.image || ""; $("mapStatus").textContent = l.image ? "Loading map image..." : "No image URL in layout"; img.setAttribute("href", want); }
+      if (S.opt.full && validCrop(l.crop)) {
+        const a = toU([l.crop[0], l.crop[1]]), b = toU([l.crop[2], l.crop[3]]);
+        bg = `<path d="M0 0H${iw}V${ih}H0Z M${f2(a[0])} ${f2(a[1])}H${f2(b[0])}V${f2(b[1])}H${f2(a[0])}Z" fill="#000" fill-opacity=".55" fill-rule="evenodd"/>` +
+          `<rect x="${f2(a[0])}" y="${f2(a[1])}" width="${f2(b[0] - a[0])}" height="${f2(b[1] - a[1])}" fill="none" stroke="#4fd1ff" stroke-width="${f2(1.5 * k)}" stroke-dasharray="${f2(6 * k)} ${f2(4 * k)}"/>`;
+      }
+    }
+    $("bgLayer").innerHTML = bg;
+    renderGrid(k, vb);
+  }
+
+  function renderGrid(k, vb) {
+    if (!S.opt.grid) { $("gridLayer").innerHTML = ""; return; }
+    const diag = isDiag(), step = diag ? 50 : 5, lab = diag ? 100 : 10, [mx, my] = limits();
+    const top = toU([0, 0]), bot = toU([mx, my]);
+    let h = "";
+    const txt = (x, y, s, anchor) => `<text x="${f2(x)}" y="${f2(y)}" font-size="${f2(10 * k)}" fill="#cfe8ff" stroke-width="${f2(2.5 * k)}" class="t" text-anchor="${anchor}">${s}</text>`;
+    for (let p = 0; p <= mx; p += step) {
+      const x = toU([p, 0])[0], major = p % lab === 0;
+      h += `<line x1="${f2(x)}" y1="${f2(top[1])}" x2="${f2(x)}" y2="${f2(bot[1])}" stroke="${major ? "#ffffff" : "#9cf"}" stroke-opacity="${major ? 0.35 : 0.16}" stroke-width="${f2(k)}"/>`;
+      if (major && x >= vb[0] && x <= vb[0] + vb[2]) h += txt(x + 3 * k, vb[1] + 12 * k, p, "start");
+    }
+    for (let p = 0; p <= my; p += step) {
+      const y = toU([0, p])[1], major = p % lab === 0;
+      h += `<line x1="${f2(top[0])}" y1="${f2(y)}" x2="${f2(bot[0])}" y2="${f2(y)}" stroke="${major ? "#ffffff" : "#9cf"}" stroke-opacity="${major ? 0.35 : 0.16}" stroke-width="${f2(k)}"/>`;
+      if (major && p > 0 && y >= vb[1] && y <= vb[1] + vb[3]) h += txt(vb[0] + 3 * k, y - 3 * k, p, "start");
+    }
+    $("gridLayer").innerHTML = h;
+  }
+
+  function wrap(name, max) {
+    const words = String(name || "").split(" "), lines = []; let cur = "";
+    words.forEach((w) => { if ((cur + " " + w).trim().length > max && cur) { lines.push(cur); cur = w; } else cur = (cur + " " + w).trim(); });
+    if (cur) lines.push(cur);
+    return lines;
+  }
+
+  function renderMarks() {
+    const l = L(), k = kScale(), items = [];
+    const ring = (r) => `<circle r="${f2(r * k)}" fill="none" stroke="#4fd1ff" stroke-width="${f2(2.5 * k)}"/>`;
+    const mk = (sel, pt, inner, rr) => {
+      const u = toU(pt), on = S.sel === sel;
+      items.push({ sel, s: `<g data-sel="${esc(sel)}" transform="translate(${f2(u[0])} ${f2(u[1])})">${inner}${on ? ring(rr) : ""}</g>` });
+    };
+    let base = "";
+    if (isDiag()) {
+      const areas = l.areas || {};
+      (l.connections || []).forEach(([p, q]) => {
+        const A = areas[p], B = areas[q]; if (!A || !B) return;
+        base += `<line x1="${A[0] + A[2] / 2}" y1="${A[1] + A[3] / 2}" x2="${B[0] + B[2] / 2}" y2="${B[1] + B[3] / 2}" stroke="#8a7a5a" stroke-width="5" stroke-linecap="round" stroke-opacity=".8"/>`;
+      });
+      Object.keys(areas).forEach((id) => {
+        const a = areas[id], on = S.sel === "area:" + id, sel = esc("area:" + id);
+        const lines = wrap(areaName(id), Math.max(8, Math.floor(a[2] / 9)));
+        const fs = 14, cy = a[1] + a[3] / 2 - (lines.length - 1) * fs * 0.6;
+        const hs = Math.max(10, 12 * k);
+        items.push({ sel: "area:" + id, s: `<g data-sel="${sel}">
+          <rect x="${a[0]}" y="${a[1]}" width="${a[2]}" height="${a[3]}" rx="8" fill="#2a2f38" fill-opacity=".9" stroke="${on ? "#4fd1ff" : "#c9a24a"}" stroke-width="${on ? 4 : 2}"/>
+          <text class="t" x="${a[0] + a[2] / 2}" y="${f2(cy)}" text-anchor="middle" dominant-baseline="central" font-size="${fs}" fill="#f5d27a" stroke-width="3">${lines.map((t, i) => `<tspan x="${a[0] + a[2] / 2}" dy="${i ? fs * 1.2 : 0}">${esc(t)}</tspan>`).join("")}</text>
+          <text class="t" x="${a[0] + 5}" y="${a[1] + 13}" font-size="10" fill="#8b95a3" stroke-width="2">${esc(id)}</text>
+          <rect data-sel="${sel}" data-resize="1" x="${f2(a[0] + a[2] - hs)}" y="${f2(a[1] + a[3] - hs)}" width="${f2(hs)}" height="${f2(hs)}" fill="${on ? "#4fd1ff" : "#c9a24a"}"/>
+        </g>` });
+      });
+    } else {
+      // route: entrance -> via -> at for every step in order
+      const pts = [];
+      if (l.entrance) pts.push(l.entrance);
+      stepKeys().forEach((n) => { const s = l.steps[n]; (s.via || []).forEach((v) => pts.push(v)); if (s.at) pts.push(s.at); });
+      if (pts.length > 1) {
+        const P = pts.map((p) => toU(p).map(f2).join(",")).join(" ");
+        base += `<polyline points="${P}" fill="none" stroke="#000" stroke-opacity=".6" stroke-width="${f2(5 * k)}" stroke-linejoin="round" stroke-linecap="round"/>`;
+        base += `<polyline points="${P}" fill="none" stroke="#f0c050" stroke-width="${f2(2 * k)}" stroke-dasharray="${f2(6 * k)} ${f2(4 * k)}" stroke-linejoin="round"/>`;
+      }
+      Object.keys(l.labels || {}).forEach((id) => {
+        const pt = l.labels[id]; if (!pt) return;
+        const on = S.sel === "label:" + id;
+        mk("label:" + id, pt, `<circle r="${f2(6 * k)}" fill="transparent"/><circle r="${f2(2.5 * k)}" fill="#f0c050" stroke="#000" stroke-width="${f2(k)}"/>` +
+          `<text class="t" y="${f2(-5 * k)}" text-anchor="middle" font-size="${f2(12 * k)}" fill="${on ? "#9fe6ff" : "#f5d27a"}" stroke-width="${f2(3 * k)}">${esc(areaName(id))}</text>`, 6);
+      });
+      stepKeys().forEach((n) => {
+        (l.steps[n].via || []).forEach((v, i) => {
+          if (!v) return;
+          mk(`via:${n}:${i}`, v, `<circle r="${f2(7 * k)}" fill="transparent"/><circle r="${f2(3.5 * k)}" fill="#f0c050" stroke="#000" stroke-width="${f2(k)}"/>`, 6);
+        });
+      });
+      stepKeys().forEach((n) => {
+        const s = l.steps[n]; if (!s.at) return;
+        mk("step:" + n, s.at, `<circle r="${f2(9 * k)}" fill="#3a2a05" stroke="#f0c050" stroke-width="${f2(2 * k)}"/>` +
+          `<text y="${f2(0.5 * k)}" text-anchor="middle" dominant-baseline="central" font-size="${f2(10 * k)}" font-weight="700" fill="#f0c050" font-family="Arial, sans-serif">${esc(n)}</text>`, 12);
+      });
+      (l.rares || []).forEach((pt, i) => {
+        if (!pt) return;
+        mk("rare:" + i, pt, `<circle r="${f2(6 * k)}" fill="#555" stroke="#ddd" stroke-width="${f2(2 * k)}"/>` +
+          `<text class="t" y="${f2(-10 * k)}" text-anchor="middle" font-size="${f2(10 * k)}" fill="#ddd" stroke-width="${f2(3 * k)}">${esc(rareName(i))}</text>`, 9);
+      });
+      Object.keys(l.bosses || {}).forEach((id) => {
+        const pt = l.bosses[id]; if (!pt) return;
+        mk("boss:" + id, pt, `<circle r="${f2(7 * k)}" fill="#8a1a10" stroke="#ff5a3a" stroke-width="${f2(2 * k)}"/>` +
+          `<text class="t" y="${f2(18 * k)}" text-anchor="middle" font-size="${f2(11 * k)}" fill="#ffb3a0" stroke-width="${f2(3 * k)}">${esc(bossName(id))}</text>`, 10);
+      });
+      if (l.entrance) {
+        mk("entrance", l.entrance, `<circle r="${f2(8 * k)}" fill="#0a2a5a" stroke="#7fc0ff" stroke-width="${f2(2.5 * k)}"/>` +
+          `<text y="${f2(0.5 * k)}" text-anchor="middle" dominant-baseline="central" font-size="${f2(9 * k)}" font-weight="700" fill="#7fc0ff" font-family="Arial, sans-serif">E</text>`, 11);
+      }
+    }
+    // selected marker on top so it can always be grabbed
+    const i = items.findIndex((x) => x.sel === S.sel);
+    if (i >= 0) items.push(items.splice(i, 1)[0]);
+    $("markLayer").innerHTML = base + items.map((x) => x.s).join("");
+  }
+
+  function renderOver() {
+    const k = kScale(), vb = viewBox();
+    let h = "";
+    if (S.opt.cross && S.cursor) {
+      const u = toU(S.cursor);
+      h += `<line x1="${f2(u[0])}" y1="${f2(vb[1])}" x2="${f2(u[0])}" y2="${f2(vb[1] + vb[3])}" stroke="#4fd1ff" stroke-opacity=".45" stroke-width="${f2(k)}"/>`;
+      h += `<line x1="${f2(vb[0])}" y1="${f2(u[1])}" x2="${f2(vb[0] + vb[2])}" y2="${f2(u[1])}" stroke="#4fd1ff" stroke-opacity=".45" stroke-width="${f2(k)}"/>`;
+    }
+    if (S.drag && S.drag.moved) {
+      const pt = getPt(S.drag.sel);
+      if (pt) {
+        let u, txt;
+        if (S.drag.resize) { u = [pt[0] + pt[2], pt[1] + pt[3]]; txt = `${pt[2]} x ${pt[3]}`; }
+        else { u = toU(pt); txt = fmt(pt.length === 4 ? [pt[0], pt[1]] : pt); }
+        h += `<text class="t" x="${f2(u[0] + 12 * k)}" y="${f2(u[1] - 12 * k)}" font-size="${f2(13 * k)}" font-weight="700" fill="#ffffff" stroke-width="${f2(3.5 * k)}">${esc(txt)}</text>`;
+      }
+    }
+    $("overLayer").innerHTML = h;
+    const cur = S.cursor ? "Cursor " + fmt(S.cursor.map(snapV)) : "Cursor -";
+    const sp = getPt(S.sel);
+    $("readout").textContent = cur + (sp ? "   |   " + selName(S.sel) + " " + fmt(sp) : "");
+  }
+
+  function row(sel, cls, name, pt, sub) {
+    return `<div class="row${S.sel === sel ? " on" : ""}${sub ? " sub" : ""}" data-pick="${esc(sel)}"><span class="sw ${cls}"></span><span class="nm" title="${esc(name)}">${esc(name)}</span><span class="xy">${fmt(pt)}</span></div>`;
+  }
+  function renderPanel() {
+    const l = L(), d = D();
+    // selection box
+    let sb = "";
+    const sp = getPt(S.sel);
+    if (sp) {
+      sb = `<div><b>${esc(selName(S.sel))}</b></div><div class="xy">${fmt(sp)}</div><div class="btns"><button data-act="del">Remove marker</button>`;
+      const n = selStep();
+      if (n) {
+        const nv = (l.steps[n].via || []).length;
+        sb += `<button data-act="addvia">Add via point</button><button data-act="popvia"${nv ? "" : " disabled"}>Remove last via point</button></div><div class="xy" style="margin-top:4px">Step ${esc(n)} has ${nv} via point${nv === 1 ? "" : "s"}</div>`;
+      } else sb += "</div>";
+    } else sb = `<div class="none">Nothing selected. Click a marker on the map or a row below.</div>`;
+    $("selBox").innerHTML = sb;
+
+    // lists
+    let h = "";
+    const grp = (title, body) => { h += `<div class="grp">${title}</div>` + (body || `<div class="none">none</div>`); };
+    const missing = [];
+    if (isDiag()) {
+      grp("Rooms", Object.keys(l.areas || {}).map((id) => row("area:" + id, "area", areaName(id), l.areas[id])).join(""));
+      dAreas().forEach((a) => { if (!(l.areas || {})[a.id]) missing.push(["area:" + a.id, "area", "Room: " + a.name]); });
+    } else {
+      grp("Entrance", l.entrance ? row("entrance", "entrance", "Entrance", l.entrance) : "");
+      grp("Bosses", Object.keys(l.bosses || {}).map((id) => row("boss:" + id, "boss", bossName(id), l.bosses[id])).join(""));
+      if ((l.rares || []).some(Boolean) || (d.rares || []).length)
+        grp("Rares", (l.rares || []).map((pt, i) => pt ? row("rare:" + i, "rare", rareName(i), pt) : "").join(""));
+      grp("Labels", Object.keys(l.labels || {}).map((id) => row("label:" + id, "label", areaName(id), l.labels[id])).join(""));
+      grp("Steps", stepKeys().map((n) => {
+        const s = l.steps[n];
+        return row("step:" + n, "step", `${n}. ${stepTitle(n) || "(no route step)"}`, s.at) +
+          (s.via || []).map((v, i) => row(`via:${n}:${i}`, "via", `via ${i + 1}`, v, true)).join("");
+      }).join(""));
+      if (!l.entrance) missing.push(["entrance", "entrance", "Entrance"]);
+      (d.bosses || []).forEach((b) => { if (!(l.bosses || {})[b.id]) missing.push(["boss:" + b.id, "boss", "Boss: " + b.name]); });
+      (d.rares || []).forEach((r, i) => { if (!(l.rares || [])[i]) missing.push(["rare:" + i, "rare", "Rare: " + r.name]); });
+      dAreas().forEach((a) => { if (!(l.labels || {})[a.id]) missing.push(["label:" + a.id, "label", "Label: " + a.name]); });
+      (d.route || []).forEach((s) => { if (!(l.steps || {})[s.step]) missing.push(["step:" + s.step, "step", `Step ${s.step}: ${s.title || ""}`]); });
+    }
+    $("list").innerHTML = h;
+    $("missing").innerHTML = `<div class="grp">Missing (${missing.length})</div>` + (missing.length
+      ? missing.map(([key, cls, name]) => `<div class="row"><span class="sw ${cls}"></span><span class="nm" title="${esc(name)}">${esc(name)}</span><button data-place="${esc(key)}">Place</button></div>`).join("")
+      : `<div class="none">Everything in the dungeon data has a position.</div>`) +
+      (DUNGEONS()[S.id] ? "" : `<div class="none">Dungeon data (data/${esc(S.id)}.js) not loaded: names and missing items unavailable.</div>`);
+    if (S.sel !== S.panelSel) {
+      const on = $("list").querySelector(".row.on");
+      if (on) on.scrollIntoView({ block: "nearest" });
+      S.panelSel = S.sel;
+    }
+    $("btnUndo").disabled = !(S.hist[S.id] || []).length;
+  }
+
+  /* ---------- output (maps.js snippet) ---------- */
+  const IMG_KEYS = ["image", "size", "crop", "accuracy", "entrance", "bosses", "rares", "labels", "steps"];
+  const DIAG_KEYS = ["diagram", "accuracy", "outline", "connections", "areas"];
+  const q = (s) => JSON.stringify(s);
+  const ident = (k) => /^[A-Za-z_$][\w$]*$/.test(k) || /^\d+$/.test(k) ? k : q(k);
+  const num = (v) => String(r1(+v) || 0);
+  const arr = (a) => a == null ? "null" : "[" + a.map(num).join(", ") + "]";
+  function dict(obj, ind, per) {
+    const items = Object.keys(obj).map((k) => `${q(k)}: ${arr(obj[k])}`);
+    if (!items.length) return "{}";
+    if (items.length <= per) return `{ ${items.join(", ")} }`;
+    const lines = [];
+    for (let i = 0; i < items.length; i += per) lines.push(ind + "  " + items.slice(i, i + per).join(", "));
+    return "{\n" + lines.join(",\n") + "\n" + ind + "}";
+  }
+  function stepsOut(st, ind) {
+    const ks = Object.keys(st).sort((a, b) => a - b);
+    if (!ks.length) return "{}";
+    return "{\n" + ks.map((k) => {
+      const s = st[k], parts = [`at: ${arr(s.at)}`];
+      if (s.via) parts.push(`via: [${s.via.filter(Boolean).map(arr).join(", ")}]`);
+      Object.keys(s).forEach((x) => { if (x !== "at" && x !== "via") parts.push(`${ident(x)}: ${JSON.stringify(s[x])}`); });
+      return `${ind}  ${ident(k)}: { ${parts.join(", ")} }`;
+    }).join(",\n") + "\n" + ind + "}";
+  }
+  function connOut(c, ind) {
+    if (!c.length) return "[]";
+    const items = c.map((p) => "[" + p.map(q).join(", ") + "]"), lines = [];
+    for (let i = 0; i < items.length; i += 3) lines.push(ind + "  " + items.slice(i, i + 3).join(", "));
+    return "[\n" + lines.join(",\n") + "\n" + ind + "]";
+  }
+  function areasOut(a, ind) {
+    const ks = Object.keys(a); if (!ks.length) return "{}";
+    const w = Math.max(...ks.map((k) => q(k).length + 1));
+    return "{\n" + ks.map((k) => `${ind}  ${(q(k) + ":").padEnd(w + 1)}${arr(a[k])}`).join(",\n") + "\n" + ind + "}";
+  }
+  function valOut(k, v, ind) {
+    if (v == null) return JSON.stringify(v);
+    switch (k) {
+      case "size": case "crop": case "entrance": return Array.isArray(v) ? arr(v) : JSON.stringify(v);
+      case "bosses": case "labels": return dict(v, ind, 4);
+      case "rares": return "[" + v.map(arr).join(", ") + "]";
+      case "steps": return stepsOut(v, ind);
+      case "connections": return connOut(v, ind);
+      case "areas": return areasOut(v, ind);
+      default: return JSON.stringify(v);
+    }
+  }
+  function serialize(id, l) {
+    const ind = "    ", order = l.diagram ? DIAG_KEYS : IMG_KEYS;
+    const keys = [...order.filter((k) => k in l), ...Object.keys(l).filter((k) => !order.includes(k))];
+    const lines = keys.filter((k) => l[k] !== undefined).map((k) => `${ind}${ident(k)}: ${valOut(k, l[k], ind)}`);
+    return `  ${q(id)}: {\n${lines.join(",\n")}\n  },`;
+  }
+  function renderOutput() { $("output").value = serialize(S.id, L()); }
+
+  /* ---------- UI wiring ---------- */
+  function syncCrop() {
+    const diag = isDiag(), c = (L() && L().crop) || [0, 0, 100, 100];
+    $("cropBox").classList.toggle("hidden", diag);
+    $("optFull").disabled = diag;
+    for (let i = 0; i < 4; i++) $("crop" + i).value = c[i];
+  }
+  function loadDungeon(id) {
+    S.id = id;
+    if (!S.edits[id]) S.edits[id] = clone(LAYOUTS[id]);
+    S.sel = null; S.drag = null; S.panelSel = null; S.cursor = null;
+    syncCrop(); renderAll();
+  }
+
+  const svg = $("map");
+  svg.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    const ae = document.activeElement;
+    if (ae && ae !== document.body && ae.blur) ae.blur();
+    const t = e.target.closest ? e.target.closest("[data-sel]") : null;
+    e.preventDefault();
+    if (!t) { if (S.sel) { S.sel = null; schedule(true); } return; }
+    const sel = t.getAttribute("data-sel"), pt = getPt(sel), c = evtCoord(e);
+    if (!pt || !c) return;
+    const resize = t.hasAttribute("data-resize");
+    S.sel = sel;
+    S.drag = { sel, resize, id: e.pointerId, snap: snapshot(), moved: false,
+      off: resize ? [pt[0] + pt[2] - c[0], pt[1] + pt[3] - c[1]] : [pt[0] - c[0], pt[1] - c[1]] };
+    try { svg.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+    schedule(true);
+  });
+  svg.addEventListener("pointermove", (e) => {
+    const c = evtCoord(e); S.cursor = c;
+    const d = S.drag;
+    if (d && e.pointerId === d.id && c) {
+      const pt = getPt(d.sel);
+      if (pt) {
+        let changed = false;
+        if (d.resize) {
+          const [mx, my] = limits();
+          const w = clamp(snapV(c[0] + d.off[0] - pt[0]), 60, mx - pt[0]), h = clamp(snapV(c[1] + d.off[1] - pt[1]), 50, my - pt[1]);
+          if (w !== pt[2] || h !== pt[3]) { pt[2] = w; pt[3] = h; changed = true; }
+        } else changed = moveTo(pt, c[0] + d.off[0], c[1] + d.off[1]);
+        if (changed && !d.moved) { d.moved = true; pushHist(d.snap); }
+        if (changed) { schedule(true); return; }
+      }
+    }
+    schedule(false);
+  });
+  const endDrag = (e) => {
+    if (!S.drag || e.pointerId !== S.drag.id) return;
+    try { svg.releasePointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+    S.drag = null; schedule(true);
+  };
+  svg.addEventListener("pointerup", endDrag);
+  svg.addEventListener("pointercancel", endDrag);
+  svg.addEventListener("pointerleave", () => { if (!S.drag) { S.cursor = null; schedule(false); } });
+
+  $("mapImg").addEventListener("load", () => { $("mapStatus").textContent = ""; });
+  $("mapImg").addEventListener("error", () => {
+    if (isDiag()) return;
+    const img = $("mapImg");
+    if (L().image && img.getAttribute("href") !== L().image) { img.setAttribute("href", L().image); return; }
+    $("mapStatus").textContent = "Map image failed to load: " + (L().image || "");
+  });
+
+  $("panel").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-act],[data-place],[data-pick]");
+    if (!b) return;
+    if (b.dataset.place) place(b.dataset.place);
+    else if (b.dataset.act) {
+      const n = selStep();
+      if (b.dataset.act === "del") removeSel();
+      else if (b.dataset.act === "addvia" && n) addVia(n);
+      else if (b.dataset.act === "popvia" && n) popVia(n);
+    } else { S.sel = b.dataset.pick; schedule(true); }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    const tag = (e.target.tagName || "").toLowerCase();
+    const typing = (tag === "input" && e.target.type !== "checkbox") || tag === "select";
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "z") {
+      if (typing) return;
+      e.preventDefault(); undo(); return;
+    }
+    if (typing || tag === "textarea" || e.ctrlKey || e.metaKey || e.altKey) return;
+    const big = isDiag() ? 10 : 1, small = isDiag() ? 1 : 0.1, s = e.shiftKey ? big : small;
+    const dir = { ArrowLeft: [-s, 0], ArrowRight: [s, 0], ArrowUp: [0, -s], ArrowDown: [0, s] }[e.key];
+    if (dir && getPt(S.sel)) { e.preventDefault(); nudge(dir[0], dir[1]); }
+    else if (e.key === "Escape" && S.sel) { S.sel = null; schedule(true); }
+  });
+
+  for (let i = 0; i < 4; i++) {
+    $("crop" + i).addEventListener("change", () => {
+      const vals = [0, 1, 2, 3].map((j) => clamp(r1(parseFloat($("crop" + j).value)), 0, 100));
+      if (vals.some((v) => !isFinite(v))) { syncCrop(); return; }
+      pushHist(); L().crop = vals; renderAll();
+    });
+  }
+  $("optFull").addEventListener("change", (e) => { S.opt.full = e.target.checked; renderAll(); });
+  $("optGrid").addEventListener("change", (e) => { S.opt.grid = e.target.checked; renderStatic(); });
+  $("optCross").addEventListener("change", (e) => { S.opt.cross = e.target.checked; schedule(false); });
+  $("btnUndo").addEventListener("click", undo);
+  $("btnReset").addEventListener("click", () => {
+    if (!confirm("Discard all edits for this dungeon? (Undo can bring them back.)")) return;
+    pushHist(); S.edits[S.id] = clone(LAYOUTS[S.id]); S.sel = null; syncCrop(); renderAll();
+  });
+  $("btnCopy").addEventListener("click", async () => {
+    const ta = $("output"), txt = ta.value;
+    let ok = false;
+    try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(txt); ok = true; } } catch (_) { ok = false; }
+    if (!ok) { ta.focus(); ta.select(); try { ok = document.execCommand("copy"); } catch (_) { ok = false; } }
+    $("copyMsg").textContent = ok ? "Copied." : "Copy failed: the text is selected, press Ctrl+C.";
+    setTimeout(() => { $("copyMsg").textContent = ""; }, 2500);
+  });
+  window.addEventListener("resize", renderAll);
+  window.addEventListener("beforeunload", (e) => {
+    if (Object.keys(S.hist).some((id) => S.hist[id].length)) { e.preventDefault(); e.returnValue = ""; }
+  });
+
+  /* ---------- init ---------- */
+  const sel = $("dungeonSel"), ids = Object.keys(LAYOUTS);
+  if (!ids.length) { $("mapStatus").textContent = "window.MAP_LAYOUTS not found: is ../data/maps.js reachable?"; return; }
+  function fillSelect() {
+    sel.innerHTML = ids.map((id) => `<option value="${esc(id)}"${id === S.id ? " selected" : ""}>${esc((DUNGEONS()[id] || {}).name || id)}${LAYOUTS[id].diagram ? " (diagram)" : ""}</option>`).join("");
+  }
+  sel.addEventListener("change", () => { loadDungeon(sel.value); sel.blur(); });
+  const fromHash = decodeURIComponent(location.hash.slice(1));
+  S.id = ids.includes(fromHash) ? fromHash : ids[0];
+  fillSelect();
+  loadDungeon(S.id);
+  // load dungeon data files that are not in the static script tags above
+  ids.filter((id) => !DUNGEONS()[id]).forEach((id) => {
+    const s = document.createElement("script");
+    s.src = "../data/" + encodeURIComponent(id) + ".js";
+    s.onload = () => { fillSelect(); schedule(true); };
+    document.head.appendChild(s);
+  });
+})();
+</script>
+</body>
+</html>
