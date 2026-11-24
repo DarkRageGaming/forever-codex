@@ -64,6 +64,8 @@
       "tt.damage": "{d} Damage", "tt.speed": "Speed {s}", "tt.dps": "({d} damage per second)", "tt.armor": "{a} Armor",
       "tt.req": "Requires Level {n}", "tt.ilvl": "Item Level {n}", "tt.unique": "Unique", "tt.for": "Suited to",
 
+      "run.progress": "Run progress", "run.reset": "Reset", "run.mark": "Mark step {n} as done",
+      "q.progress": "Quests done", "q.mark": "Mark “{name}” as done",
       "nav.finder": "Loot Finder",
       "finder.eyebrow": "All dungeons · All drops", "finder.title": "Loot Finder",
       "finder.lead": "Search every drop from every dungeon at once. Pick your class and spec and your level to see what's worth running for.",
@@ -132,6 +134,8 @@
       "tt.damage": "Dégâts : {d}", "tt.speed": "Vitesse {s}", "tt.dps": "({d} dégâts par seconde)", "tt.armor": "Armure : {a}",
       "tt.req": "Niveau {n} requis", "tt.ilvl": "Niveau d'objet {n}", "tt.unique": "Unique", "tt.for": "Convient à",
 
+      "run.progress": "Progression", "run.reset": "Réinitialiser", "run.mark": "Marquer l'étape {n} comme faite",
+      "q.progress": "Quêtes terminées", "q.mark": "Marquer « {name} » comme terminée",
       "nav.finder": "Recherche de butin",
       "finder.eyebrow": "Tous les donjons · Tout le butin", "finder.title": "Recherche de butin",
       "finder.lead": "Parcourez tout le butin de tous les donjons d'un coup. Choisissez votre classe, votre spécialisation et votre niveau pour voir ce qui vaut le détour.",

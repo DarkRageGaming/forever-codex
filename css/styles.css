@@ -547,3 +547,33 @@ input.num {
 input.num::placeholder { color: var(--text-faint); }
 select.sel:disabled { opacity: .45; cursor: not-allowed; }
 .finder-count { font: 13px var(--f-ui); color: var(--text-dim); margin: 0 2px 4px; letter-spacing: .04em; }
+
+/* ---------- run checklist ---------- */
+.run-bar { display: flex; align-items: center; gap: 10px; padding: 6px 12px 10px; }
+.run-label { font: 12px var(--f-ui); letter-spacing: .12em; text-transform: uppercase; color: var(--text-faint); white-space: nowrap; }
+.run-track { flex: 1; height: 8px; border-radius: 999px; background: rgba(0,0,0,.5); border: 1px solid #3a2e20; overflow: hidden; min-width: 60px; }
+.run-track i { display: block; height: 100%; background: linear-gradient(90deg, #2f9a3a, #7dff6a); box-shadow: 0 0 10px #4fd14a; transition: width .35s ease; }
+.run-count { font: 13px var(--f-ui); color: var(--text); min-width: 38px; text-align: right; }
+.btn.run-reset { padding: 4px 10px; font-size: 12px; }
+.btn.run-reset:disabled { opacity: .4; cursor: default; }
+.route-step { grid-template-columns: 34px 1fr 28px; }
+.tick {
+  width: 26px; height: 26px; border-radius: 6px; cursor: pointer; flex-shrink: 0; position: relative;
+  background: rgba(0,0,0,.45); border: 1.5px solid #5a4a30; transition: .15s;
+}
+.tick:hover { border-color: var(--gold); }
+.tick[aria-pressed="true"] { background: linear-gradient(180deg, #3fb84a, #1e6a2a); border-color: #7dff6a; box-shadow: 0 0 10px -2px #4fd14a; }
+.tick[aria-pressed="true"]::after {
+  content: ""; position: absolute; left: 8px; top: 3px; width: 6px; height: 12px;
+  border: solid #f0ffe8; border-width: 0 3px 3px 0; transform: rotate(45deg);
+}
+.route-step.done h4, .route-step.done p { opacity: .5; }
+.route-step.done h4 { text-decoration: line-through; text-decoration-color: rgba(125,255,106,.6); }
+.route-step.done .num { background: #1e6a2a; border-color: #7dff6a; color: #eaffe0; }
+.step-dot.done circle { fill: #1e6a2a; stroke: #7dff6a; }
+.step-dot.done text { fill: #eaffe0; }
+.quest-run { padding: 6px 8px; margin-bottom: 16px; }
+.quest .qtick { position: absolute; right: 14px; bottom: 14px; }
+.quest.done { opacity: .62; }
+.quest.done .qmark { color: #7dff6a; text-shadow: 0 0 10px rgba(125,255,106,.5), 0 2px 0 #000; }
+.quest.done h3 { text-decoration: line-through; text-decoration-color: rgba(125,255,106,.6); }

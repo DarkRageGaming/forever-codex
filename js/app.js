@@ -45,6 +45,19 @@
   const enBoss = (d, b) => (EN[d.id] && arr(EN[d.id].bosses).find((x) => x.id === b.id)) || b;
   const setOf = (d, name) => arr(d.sets).find((s) => arr(s.pieces).some((p) => p.toLowerCase() === String(name).toLowerCase()));
 
+  /* ---------- run checklist (saved per dungeon in this browser only) ---------- */
+  const RUN = {
+    get(id) { try { const v = JSON.parse(localStorage.getItem(`codex-run:${id}`)); return { steps: arr(v && v.steps), quests: arr(v && v.quests) }; } catch (e) { return { steps: [], quests: [] }; } },
+    set(id, v) { try { localStorage.setItem(`codex-run:${id}`, JSON.stringify(v)); } catch (e) { /* storage blocked: progress just isn't kept */ } },
+    toggle(id, kind, val) { const r = RUN.get(id); const s = new Set(r[kind]); s.has(val) ? s.delete(val) : s.add(val); r[kind] = [...s]; RUN.set(id, r); return r; }
+  };
+  const runBar = (label, done, total, resetId) => `<div class="run-bar">
+      <span class="run-label">${label}</span>
+      <div class="run-track" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${done}"><i style="width:${total ? (done / total) * 100 : 0}%"></i></div>
+      <span class="run-count">${done}/${total}</span>
+      <button class="btn ghost run-reset" id="${resetId}" ${done ? "" : "disabled"}>${t("run.reset")}</button>
+    </div>`;
+
   /* ---------- theme + ambience ---------- */
   function applyTheme(key) {
     const th = C.themes[key] || C.themes.fire, r = document.documentElement.style;
@@ -288,12 +301,14 @@
       </section>
       <aside class="frame route-list">
         <h2>${t("map.routeTitle")}</h2>
+        <div id="runBar"></div>
         <div id="steps">${route.map((s) => {
           const bs = bossIn(s.area).filter((b) => new RegExp(firstWord(b.name), "i").test(`${s.title} ${s.instructions}`));
           return `<div class="route-step" data-step="${s.step}" tabindex="0">
             <div class="num">${s.step}</div>
             <div><h4>${esc(s.title)}</h4><p>${esc(s.instructions)}</p>
             ${bs.map((b) => `<a class="boss-chip" href="#/d/${d.id}/bosses/${esc(b.id)}">☠ ${esc(b.name)}</a>`).join(" ")}</div>
+            <button class="tick" data-tick="${s.step}" aria-pressed="false" aria-label="${esc(t("run.mark", { n: s.step }))}" title="${esc(t("run.mark", { n: s.step }))}"></button>
           </div>`;
         }).join("")}</div>
       </aside>
@@ -310,7 +325,22 @@
       stepsEl.querySelectorAll(".route-step").forEach((x) => x.classList.toggle("active", +x.dataset.step === n));
       if (scroll) { const s = stepsEl.querySelector(`[data-step="${n}"]`); if (s) s.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
     }
-    stepsEl.addEventListener("click", (ev) => { if (ev.target.closest("a")) return; const s = ev.target.closest(".route-step"); if (s) { mapApi.stop(); select(+s.dataset.step, true, false); } });
+    function showRun() {
+      const done = RUN.get(d.id).steps.filter((n) => route.some((s) => s.step === n));
+      stepsEl.querySelectorAll(".route-step").forEach((x) => {
+        const on = done.includes(+x.dataset.step);
+        x.classList.toggle("done", on); x.querySelector(".tick").setAttribute("aria-pressed", on);
+      });
+      mapApi.setDone(done);
+      document.getElementById("runBar").innerHTML = runBar(t("run.progress"), done.length, route.length, "runReset");
+      document.getElementById("runReset").onclick = () => { const r = RUN.get(d.id); r.steps = []; RUN.set(d.id, r); showRun(); };
+    }
+    stepsEl.addEventListener("click", (ev) => {
+      const tk = ev.target.closest(".tick");
+      if (tk) { ev.stopPropagation(); RUN.toggle(d.id, "steps", +tk.dataset.tick); showRun(); return; }
+      if (ev.target.closest("a")) return;
+      const s = ev.target.closest(".route-step"); if (s) { mapApi.stop(); select(+s.dataset.step, true, false); }
+    });
     stepsEl.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { const s = ev.target.closest(".route-step"); if (s) select(+s.dataset.step, true, false); } });
     const play = document.getElementById("playRoute");
     play.onclick = () => {
@@ -326,6 +356,7 @@
       const on = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", on);
       mapApi.toggle(b.dataset.layer, on); if (b.dataset.layer === "bosses") mapApi.toggle("rares", on);
     }));
+    showRun();
   }
 
   /* ---------- bosses ---------- */
@@ -477,14 +508,27 @@
   /* ---------- quests ---------- */
   function questTab(el, d) {
     const qs = arr(d.quests);
-    el.innerHTML = qs.length ? `<div class="quest-grid">${qs.map((q) => `<article class="quest frame">
+    el.innerHTML = qs.length ? `<div class="frame panel quest-run" id="qRun"></div><div class="quest-grid">${qs.map((q, i) => `<article class="quest frame" data-q="${i}">
       <span class="qmark" aria-hidden="true">!</span>
+      <button class="tick qtick" data-qtick="${i}" aria-pressed="false" aria-label="${esc(t("q.mark", { name: q.name }))}" title="${esc(t("q.mark", { name: q.name }))}"></button>
       <h3>${esc(q.name)}</h3>
       <div class="qmeta">${factionPill(q.faction)}${q.giver ? `<span class="pill">${esc(q.giver)}</span>` : ""}</div>
       ${q.location ? `<div class="faint">${esc(q.location)}</div>` : ""}
       <div class="qlabel">${t("q.objective")}</div><div class="qobj">${esc(q.objective || "—")}</div>
       ${arr(q.rewards).length ? `<div class="qlabel">${t("q.rewards")}</div><div class="qrew">${q.rewards.map((r) => esc(typeof r === "string" ? r : r.name)).join("<br>")}</div>` : ""}
     </article>`).join("")}</div>` : `<div class="frame panel empty">${t("q.none")}</div>`;
+    if (!qs.length) return;
+    function showRun() {
+      const done = RUN.get(d.id).quests.filter((i) => i < qs.length);
+      el.querySelectorAll(".quest").forEach((c) => {
+        const on = done.includes(+c.dataset.q);
+        c.classList.toggle("done", on); c.querySelector(".qtick").setAttribute("aria-pressed", on);
+      });
+      document.getElementById("qRun").innerHTML = runBar(t("q.progress"), done.length, qs.length, "qReset");
+      document.getElementById("qReset").onclick = () => { const r = RUN.get(d.id); r.quests = []; RUN.set(d.id, r); showRun(); };
+    }
+    el.addEventListener("click", (ev) => { const tk = ev.target.closest(".qtick"); if (tk) { RUN.toggle(d.id, "quests", +tk.dataset.qtick); showRun(); } });
+    showRun();
   }
 
   /* =========================================================

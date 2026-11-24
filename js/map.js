@@ -333,6 +333,7 @@
         el.querySelectorAll("[data-area]").forEach((p) => p.classList.toggle("hl", !!s && p.dataset.area === s.area));
         if (s && zoom) focus(stepPos[n], 1.9);
       },
+      setDone(steps) { const s = new Set(steps); el.querySelectorAll(".step-dot").forEach((g) => g.classList.toggle("done", s.has(+g.dataset.step))); },
       setBoss(id) { el.querySelectorAll("[data-boss]").forEach((g) => g.classList.toggle("active", g.dataset.boss === id)); },
       toggle(layer, on) { el.querySelectorAll("." + layer).forEach((g) => (g.style.display = on ? "" : "none")); },
       zoom(f) { zoomAt(W / 2, H / 2, f); },
