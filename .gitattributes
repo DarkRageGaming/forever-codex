@@ -1,0 +1,7 @@
+# Store text with LF line endings in the repository; treat assets as binary.
+* text=auto eol=lf
+*.woff2 binary
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.webp binary

@@ -1,0 +1,10 @@
+#!/bin/sh
+# Runs the data checker before every commit. Enabled with:
+#   git config core.hooksPath tools/hooks
+PY=python
+command -v "$PY" >/dev/null 2>&1 || PY=python3
+PYTHONIOENCODING=utf-8 "$PY" -I tools/check.py || {
+  echo ""
+  echo "Commit blocked: fix the errors above (or bypass once with: git commit --no-verify)."
+  exit 1
+}

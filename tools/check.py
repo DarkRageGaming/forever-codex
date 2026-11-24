@@ -1,0 +1,316 @@
+#!/usr/bin/env python3
+"""Forever Codex data checker.
+
+Run from the project root:   python tools/check.py
+Exits with status 1 if any ERROR is found (warnings don't fail).
+
+Checks:
+  * every catalog entry has an English and a French data file, and index.html loads them
+  * ids are unique; route steps, bosses, rares and map connections point at real rooms
+  * every loot item and boss ability has an icon; enum fields hold allowed values
+  * the French file mirrors the English one: same structure, same untranslated values
+  * data/maps.js: every pin / label / step points at a real boss / room / route step,
+    coordinates are inside the image, and every boss and step has a position
+  * local copies of icons and map images exist (once assets/ has been downloaded)
+"""
+import io
+import json
+import os
+import re
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+errors, warnings = [], []
+
+
+def err(msg):
+    errors.append(msg)
+
+
+def warn(msg):
+    warnings.append(msg)
+
+
+# ---------------------------------------------------------------- JS loading
+def strip_comments(src):
+    """Remove // and /* */ comments that are not inside strings."""
+    out, i, n, q = [], 0, len(src), None
+    while i < n:
+        c = src[i]
+        if q:
+            out.append(c)
+            if c == "\\" and i + 1 < n:
+                out.append(src[i + 1]); i += 2; continue
+            if c == q:
+                q = None
+        elif c in "\"'":
+            q = c; out.append(c)
+        elif src.startswith("//", i):
+            while i < n and src[i] != "\n":
+                i += 1
+            continue
+        elif src.startswith("/*", i):
+            i = src.find("*/", i + 2) + 2
+            continue
+        else:
+            out.append(c)
+        i += 1
+    return "".join(out)
+
+
+def js_object(path):
+    """Read the object literal assigned in a data file (JSON-ish JS)."""
+    src = strip_comments(io.open(path, encoding="utf-8").read())
+    start = [m.end() - 1 for m in re.finditer(r"=\s*\{", src)][-1]  # last assignment in the file
+    end = src.rindex("}")
+    body = src[start:end + 1]
+    try:
+        return json.loads(body)  # dungeon data files are strict JSON
+    except json.JSONDecodeError:
+        pass
+    # hand-written files (maps.js, catalog.js): quote bare keys and drop trailing commas, outside strings
+    parts = re.split(r'("(?:[^"\\]|\\.)*")', body)
+    for i in range(0, len(parts), 2):
+        parts[i] = re.sub(r'([{,]\s*)([A-Za-z_$][\w$]*|\d+)\s*:', r'\1"\2":', parts[i])
+        parts[i] = re.sub(r",(\s*[}\]])", r"\1", parts[i])
+    try:
+        return json.loads("".join(parts))
+    except json.JSONDecodeError as e:
+        raise SystemExit(f"Cannot parse {os.path.relpath(path, ROOT)}: {e}")
+
+
+def rel(p):
+    return os.path.relpath(p, ROOT).replace("\\", "/")
+
+
+# ---------------------------------------------------------------- checks
+QUALITIES = {"poor", "common", "uncommon", "rare", "epic", "legendary"}
+ROLES = {"tank", "healer", "dps", "all"}
+DANGERS = {"low", "medium", "high"}
+FACTIONS = {"Horde", "Alliance", "Both"}
+# values that must be identical in English and French (never translated)
+KEEP_ANY = {"id", "area", "step", "order", "x", "y", "w", "h", "quality", "role", "important", "optional",
+            "danger", "faction", "icon", "iconGuess", "iconHint", "wowheadId", "reqLevel", "itemLevel",
+            "armor", "speed", "dps", "damage", "dropRate", "connections", "sources", "players", "lastChecked", "for"}
+
+
+def items_of(d):
+    for b in d.get("bosses", []):
+        for it in b.get("loot", []) or []:
+            yield f"boss '{b.get('id')}'", it
+    for r in d.get("rares", []) or []:
+        for it in r.get("loot", []) or []:
+            yield f"rare '{r.get('name')}'", it
+
+
+def check_dungeon(did, d, where):
+    if d.get("id") != did:
+        err(f"{where}: id is '{d.get('id')}', expected '{did}'")
+    for key in ("name", "levels", "bosses", "route", "map"):
+        if not d.get(key):
+            err(f"{where}: missing '{key}'")
+    if d.get("faction") not in FACTIONS:
+        err(f"{where}: faction '{d.get('faction')}' is not one of {sorted(FACTIONS)}")
+    if not re.match(r"^\d{4}-\d{2}-\d{2}$", str(d.get("lastChecked", ""))):
+        warn(f"{where}: no 'lastChecked' date (YYYY-MM-DD)")
+
+    m = d.get("map", {}) or {}
+    areas = [a.get("id") for a in m.get("areas", [])]
+    area_set = set(areas)
+    for dup in {a for a in areas if areas.count(a) > 1}:
+        err(f"{where}: duplicate area id '{dup}'")
+    for a in m.get("areas", []):
+        if a.get("danger") and a["danger"] not in DANGERS:
+            err(f"{where}: area '{a.get('id')}' danger '{a['danger']}'")
+    if m.get("entrance") not in area_set:
+        err(f"{where}: map.entrance '{m.get('entrance')}' is not an area")
+    for c in m.get("connections", []):
+        for a in c:
+            if a not in area_set:
+                err(f"{where}: connection {c} uses unknown area '{a}'")
+
+    steps = [s.get("step") for s in d.get("route", [])]
+    if steps != list(range(1, len(steps) + 1)):
+        err(f"{where}: route steps should be 1..{len(steps)} in order, got {steps}")
+    for s in d.get("route", []):
+        if s.get("area") not in area_set:
+            err(f"{where}: route step {s.get('step')} uses unknown area '{s.get('area')}'")
+
+    boss_ids = [b.get("id") for b in d.get("bosses", [])]
+    for dup in {b for b in boss_ids if boss_ids.count(b) > 1}:
+        err(f"{where}: duplicate boss id '{dup}'")
+    for b in d.get("bosses", []):
+        if b.get("area") not in area_set:
+            err(f"{where}: boss '{b.get('id')}' uses unknown area '{b.get('area')}'")
+        for a in b.get("abilities", []) or []:
+            if not a.get("icon"):
+                err(f"{where}: boss '{b.get('id')}' ability '{a.get('name')}' has no icon")
+            if a.get("role") and a["role"] not in ROLES:
+                err(f"{where}: ability '{a.get('name')}' role '{a['role']}'")
+    for r in d.get("rares", []) or []:
+        if r.get("area") not in area_set:
+            err(f"{where}: rare '{r.get('name')}' uses unknown area '{r.get('area')}'")
+    for t in d.get("trash", []) or []:
+        if t.get("area") and t["area"] not in area_set:
+            warn(f"{where}: trash '{t.get('name')}' uses unknown area '{t['area']}'")
+
+    for src, it in items_of(d):
+        name = it.get("name", "?")
+        if not it.get("icon"):
+            err(f"{where}: item '{name}' ({src}) has no icon")
+        if it.get("quality") not in QUALITIES:
+            err(f"{where}: item '{name}' quality '{it.get('quality')}'")
+    for q in d.get("quests", []) or []:
+        if q.get("faction") not in FACTIONS:
+            err(f"{where}: quest '{q.get('name')}' faction '{q.get('faction')}'")
+    return area_set, set(boss_ids), steps
+
+
+def compare(en, fr, path, parent=""):
+    if type(en) is not type(fr):
+        err(f"FR mismatch at {path}: {type(en).__name__} vs {type(fr).__name__}")
+        return
+    if isinstance(en, dict):
+        if list(en) != list(fr):
+            err(f"FR mismatch at {path}: keys differ {sorted(set(en) ^ set(fr))}")
+        for k in en:
+            if k not in fr:
+                continue
+            must_match = k in KEEP_ANY and parent not in ("strategy",) and not (k == "dps" and isinstance(en[k], str))
+            if must_match and en[k] != fr[k] and not isinstance(en[k], (dict, list)):
+                err(f"FR mismatch at {path}.{k}: {en[k]!r} vs {fr[k]!r}")
+            elif must_match and isinstance(en[k], list) and en[k] != fr[k]:
+                err(f"FR mismatch at {path}.{k}: lists differ")
+            compare(en[k], fr[k], f"{path}.{k}", k)
+    elif isinstance(en, list):
+        if len(en) != len(fr):
+            err(f"FR mismatch at {path}: {len(en)} vs {len(fr)} entries")
+        for i, (a, b) in enumerate(zip(en, fr)):
+            compare(a, b, f"{path}[{i}]", parent)
+
+
+def check_layout(did, L, d, area_set, boss_set, steps):
+    where = f"maps.js '{did}'"
+
+    def pt(p, what, crop=None):
+        if not (isinstance(p, list) and len(p) == 2 and all(isinstance(v, (int, float)) for v in p)):
+            err(f"{where}: {what} is not [x, y]")
+            return
+        if not (0 <= p[0] <= 100 and 0 <= p[1] <= 100):
+            err(f"{where}: {what} {p} is outside 0-100")
+        elif crop and not (crop[0] <= p[0] <= crop[2] and crop[1] <= p[1] <= crop[3]):
+            warn(f"{where}: {what} {p} is outside the visible crop {crop}")
+
+    if L.get("diagram"):
+        for a in L.get("areas", {}):
+            if a not in area_set:
+                err(f"{where}: area box for unknown area '{a}'")
+        for c in L.get("connections", []):
+            for a in c:
+                if a not in area_set:
+                    err(f"{where}: connection {c} uses unknown area '{a}'")
+        return
+    if not L.get("image"):
+        err(f"{where}: needs 'image' or 'diagram: true'")
+        return
+    crop = L.get("crop", [0, 0, 100, 100])
+    if L.get("entrance"):
+        pt(L["entrance"], "entrance", crop)
+    for b, p in (L.get("bosses") or {}).items():
+        if b not in boss_set:
+            err(f"{where}: pin for unknown boss '{b}'")
+        pt(p, f"boss '{b}'", crop)
+    for b in boss_set - set((L.get("bosses") or {}).keys()):
+        warn(f"{where}: boss '{b}' has no map pin")
+    for a, p in (L.get("labels") or {}).items():
+        if a not in area_set:
+            err(f"{where}: label for unknown area '{a}'")
+        pt(p, f"label '{a}'", crop)
+    for i, p in enumerate(L.get("rares") or []):
+        pt(p, f"rare #{i + 1}", crop)
+    lsteps = {int(k): v for k, v in (L.get("steps") or {}).items()}
+    for s in steps:
+        if s not in lsteps:
+            err(f"{where}: route step {s} has no map position")
+    for s, leg in lsteps.items():
+        if s not in steps:
+            err(f"{where}: position for route step {s}, which doesn't exist")
+        if not isinstance(leg, dict) or "at" not in leg:
+            err(f"{where}: step {s} needs {{at: [x, y]}}")
+            continue
+        pt(leg["at"], f"step {s}", crop)
+        for j, v in enumerate(leg.get("via") or []):
+            pt(v, f"step {s} via #{j + 1}", crop)
+
+
+def icon_names(*datasets):
+    names = set()
+    for d in datasets:
+        for _, it in items_of(d):
+            if it.get("icon"):
+                names.add(it["icon"])
+        for b in d.get("bosses", []):
+            for a in b.get("abilities", []) or []:
+                if a.get("icon"):
+                    names.add(a["icon"])
+    return names
+
+
+def main():
+    catalog = js_object(os.path.join(ROOT, "data", "catalog.js"))
+    ids = [e["id"] for s in catalog["sections"] for e in s["entries"]]
+    for dup in {i for i in ids if ids.count(i) > 1}:
+        err(f"catalog: '{dup}' listed twice")
+    index = io.open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
+    layouts = js_object(os.path.join(ROOT, "data", "maps.js"))
+    if 'src="data/maps.js"' not in index:
+        err("index.html doesn't load data/maps.js")
+
+    all_en = []
+    for did in ids:
+        en_p = os.path.join(ROOT, "data", f"{did}.js")
+        fr_p = os.path.join(ROOT, "data", "fr", f"{did}.js")
+        for p in (en_p, fr_p):
+            if not os.path.exists(p):
+                err(f"{did}: missing {rel(p)}")
+            elif f'src="{rel(p)}"' not in index:
+                err(f"index.html doesn't load {rel(p)}")
+        if not os.path.exists(en_p):
+            continue
+        en = js_object(en_p)
+        all_en.append(en)
+        area_set, boss_set, steps = check_dungeon(did, en, f"{did} (EN)")
+        if os.path.exists(fr_p):
+            fr = js_object(fr_p)
+            check_dungeon(did, fr, f"{did} (FR)")
+            compare(en, fr, did)
+        if did in layouts:
+            check_layout(did, layouts[did], en, area_set, boss_set, steps)
+        else:
+            warn(f"{did}: no entry in data/maps.js (map will use the rough diagram)")
+    for did in layouts:
+        if did not in ids:
+            err(f"maps.js has a layout for '{did}', which isn't in the catalog")
+
+    # local asset copies (see tools/fetch-assets.py)
+    icon_dir = os.path.join(ROOT, "assets", "icons")
+    if os.path.isdir(icon_dir):
+        for name in sorted(icon_names(*all_en)):
+            if not os.path.exists(os.path.join(icon_dir, f"{name}.jpg")):
+                err(f"icon '{name}' has not been downloaded (run: python tools/fetch-assets.py)")
+        for did, L in layouts.items():
+            if L.get("image"):
+                local = os.path.join(ROOT, "assets", "maps", os.path.basename(L["image"].split("?")[0]))
+                if not os.path.exists(local):
+                    err(f"map image for '{did}' has not been downloaded (run: python tools/fetch-assets.py)")
+
+    for w in warnings:
+        print(f"WARNING  {w}")
+    for e in errors:
+        print(f"ERROR    {e}")
+    print(f"\nChecked {len(ids)} guides: {len(errors)} error(s), {len(warnings)} warning(s).")
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
