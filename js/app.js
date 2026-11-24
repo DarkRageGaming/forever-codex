@@ -1,0 +1,537 @@
+/* =========================================================
+   Forever Codex: app shell, routing and page rendering
+   ========================================================= */
+(function () {
+  "use strict";
+  const { esc, banner, itemIcon, portrait, abilityIcon, ROLE, UI } = window.Art;
+  const { t } = window.I18n;
+  const CL = window.Classes;
+  const EN = window.DUNGEONS || {};
+  const FR = window.DUNGEONS_FR || {};
+  const C = window.CATALOG;
+  const app = document.getElementById("app");
+  const tooltip = document.getElementById("tooltip");
+
+  const lang = () => window.I18n.lang;
+  /** dungeon content in the active language (falls back to English) */
+  const data = (id) => (lang() === "fr" && FR[id]) || EN[id];
+  const has = (id) => !!EN[id];
+  const entryFor = (id) => C.sections.flatMap((s) => s.entries).find((e) => e.id === id);
+  const arr = (v) => (Array.isArray(v) ? v : []);
+  const QUAL_ORDER = { poor: 0, common: 1, uncommon: 2, rare: 3, epic: 4, legendary: 5 };
+
+  /* ---------- items: registry for tooltips + class suitability ---------- */
+  const ITEMS = [];
+  const SUIT = new WeakMap();
+  /** English twin of an item (stats are parsed in English), found by position */
+  function enTwin(d, kind, i, j) {
+    const e = EN[d.id]; if (!e || e === d) return null;
+    const list = kind === "rare" ? e.rares : e.bosses;
+    return list && list[i] && list[i].loot && list[i].loot[j];
+  }
+  function suitOf(item) {
+    if (SUIT.has(item)) return SUIT.get(item);
+    const s = CL.suitability(item._en || item); SUIT.set(item, s); return s;
+  }
+  function regItem(item, src) { ITEMS.push({ item, src }); return ITEMS.length - 1; }
+  function allLoot(d) {
+    const out = [];
+    arr(d.bosses).forEach((b, i) => arr(b.loot).forEach((it, j) => out.push({ item: bind(it, enTwin(d, "boss", i, j)), src: t("loot.dropsFrom", { name: b.name }), srcName: b.name, srcId: b.id, kind: "boss" })));
+    arr(d.rares).forEach((r, i) => arr(r.loot).forEach((it, j) => out.push({ item: bind(it, enTwin(d, "rare", i, j)), src: t("loot.rare", { name: r.name }), srcName: t("loot.rare", { name: r.name }), srcId: "rare", kind: "rare" })));
+    return out;
+  }
+  function bind(it, en) { if (en && !it._en) Object.defineProperty(it, "_en", { value: en, enumerable: false }); return it; }
+  /** English record of a boss: portraits are chosen from English keywords */
+  const enBoss = (d, b) => (EN[d.id] && arr(EN[d.id].bosses).find((x) => x.id === b.id)) || b;
+  const setOf = (d, name) => arr(d.sets).find((s) => arr(s.pieces).some((p) => p.toLowerCase() === String(name).toLowerCase()));
+
+  /* ---------- theme + ambience ---------- */
+  function applyTheme(key) {
+    const th = C.themes[key] || C.themes.fire, r = document.documentElement.style;
+    r.setProperty("--accent", th.accent); r.setProperty("--glow", th.glow); r.setProperty("--deep", th.deep); r.setProperty("--mid", th.mid);
+  }
+  function embers() {
+    const host = document.querySelector(".bg-embers"); host.innerHTML = "";
+    for (let i = 0; i < 26; i++) {
+      const e = document.createElement("i");
+      e.style.left = Math.random() * 100 + "%";
+      e.style.animationDuration = 9 + Math.random() * 14 + "s";
+      e.style.animationDelay = -Math.random() * 20 + "s";
+      e.style.setProperty("--dx", (Math.random() - .5) * 160 + "px");
+      host.appendChild(e);
+    }
+  }
+
+  /* ---------- tooltip ---------- */
+  function showTip(e, html) {
+    if (!e || !html) { tooltip.hidden = true; return; }
+    tooltip.innerHTML = html; tooltip.hidden = false;
+    const pad = 16, r = tooltip.getBoundingClientRect();
+    let x = e.clientX + pad, y = e.clientY + pad;
+    if (x + r.width > innerWidth - 8) x = e.clientX - r.width - pad;
+    if (y + r.height > innerHeight - 8) y = Math.max(8, innerHeight - r.height - 8);
+    tooltip.style.left = Math.max(8, x) + "px"; tooltip.style.top = y + "px";
+  }
+  function itemTip(idx) {
+    const { item: it, src } = ITEMS[idx];
+    const q = it.quality || "common";
+    const line = (l, r) => `<div class="tt-row"><span>${esc(l || "")}</span><span>${esc(r || "")}</span></div>`;
+    let h = `<div class="tt-name q-${q}">${esc(it.name)}</div>`;
+    if (it.bind) h += `<div>${esc(it.bind)}</div>`;
+    if (it.unique) h += `<div>${t("tt.unique")}</div>`;
+    if (it.slot || it.type) h += line(it.slot, it.type);
+    if (it.damage) h += line(t("tt.damage", { d: it.damage }), it.speed ? t("tt.speed", { s: Number(it.speed).toFixed(2) }) : "");
+    if (it.dps) h += `<div>${esc(t("tt.dps", { d: it.dps }))}</div>`;
+    if (it.armor) h += `<div>${esc(t("tt.armor", { a: it.armor }))}</div>`;
+    arr(it.stats).forEach((s) => (h += `<div>${esc(s)}</div>`));
+    if (it.reqLevel) h += `<div>${esc(t("tt.req", { n: it.reqLevel }))}</div>`;
+    if (it.itemLevel) h += `<div class="tt-yellow">${esc(t("tt.ilvl", { n: it.itemLevel }))}</div>`;
+    arr(it.effects).forEach((s) => (h += `<div class="tt-green">${esc(s)}</div>`));
+    if (it.set) h += `<div class="tt-yellow" style="margin-top:4px">${esc(it.set)}</div>`;
+    if (it.flavor) h += `<div class="tt-yellow">"${esc(it.flavor)}"</div>`;
+    const suit = suitOf(it);
+    if (suit && suit.length) h += `<div class="tt-src" style="color:#fff">${t("tt.for")}: ${CL.summary(suit, lang())}</div>`;
+    h += `<div class="tt-src">${esc(src)}${it.dropRate ? ` · ${esc(it.dropRate)}` : ""}</div>`;
+    return h;
+  }
+  document.addEventListener("mousemove", (e) => {
+    const el = e.target.closest && e.target.closest("[data-cls],[data-item]");
+    if (el && el.dataset.cls) showTip(e, CL.badgeTip(el.dataset.cls, lang()));
+    else if (el) showTip(e, itemTip(+el.dataset.item));
+    else if (!e.target.closest || !e.target.closest(".map-canvas")) tooltip.hidden = true;
+  });
+  document.addEventListener("focusin", (e) => {
+    const el = e.target.closest && e.target.closest("[data-item]");
+    if (el) { const r = el.getBoundingClientRect(); showTip({ clientX: r.right, clientY: r.top }, itemTip(+el.dataset.item)); }
+  });
+  document.addEventListener("focusout", () => (tooltip.hidden = true));
+  document.addEventListener("scroll", () => (tooltip.hidden = true), { passive: true });
+
+  /* ---------- small builders ---------- */
+  const factionPill = (f) => {
+    const k = String(f || "").toLowerCase();
+    const cls = k.includes("horde") && !k.includes("alliance") ? "horde" : k.includes("alliance") && !k.includes("horde") ? "alliance" : "both";
+    const label = { horde: t("faction.Horde"), alliance: t("faction.Alliance"), both: t("faction.Both") }[cls];
+    return `<span class="pill ${cls}">${esc(label)}</span>`;
+  };
+  const levelText = (d) => (d.levels && (d.levels.recommended || (d.levels.min && `${d.levels.min}–${d.levels.max}`))) || "?";
+  function itemRow(it, src) {
+    const idx = regItem(it, src);
+    const sub = [it.slot, it.type].filter(Boolean).join(" · ");
+    return `<div class="item" tabindex="0" data-item="${idx}">
+      ${itemIcon(it)}
+      <div><div class="iname q-${esc(it.quality || "common")}">${esc(it.name)}</div><div class="isub">${esc(sub)}${it.reqLevel ? ` · ${esc(t("tt.req", { n: it.reqLevel }))}` : ""}</div></div>
+      <div class="iright">${CL.strip(suitOf(it), lang())}<span class="idrop">${esc(it.dropRate || "")}</span></div>
+    </div>`;
+  }
+
+  /* =========================================================
+     HOME
+     ========================================================= */
+  function home() {
+    applyTheme("fire");
+    setNav(null);
+    let html = `<div class="wrap fade-in">
+      <section class="hero">
+        <div class="eyebrow">${t("home.eyebrow")}</div>
+        <h1>${t("home.title")}</h1>
+        <p>${t("home.lead")}</p>
+      </section>`;
+    C.sections.forEach((sec) => {
+      const ready = sec.entries.filter((e) => has(e.id));
+      html += `<div class="section-title"><h2>${t("section." + sec.id)}</h2><span class="count">${ready.length ? (ready.length > 1 ? t("home.guides", { n: ready.length }) : t("home.guide")) : t("home.soon")}</span></div>`;
+      if (!sec.entries.length) {
+        html += `<div class="frame panel corners"><p class="muted" style="margin:0">${t("home.raidsSoon")}</p></div>`;
+        return;
+      }
+      html += `<div class="card-grid">` + sec.entries.map((e) => {
+        const d = data(e.id), th = C.themes[e.theme];
+        if (!d) return `<div class="dcard frame soon" style="--c-accent:${th.accent}"><div class="dcard-art">${banner(e.theme, e.motif, e.id)}</div><div class="dcard-body"><h3>${esc(titleCase(e.id))}</h3><div class="tag">${t("home.inProgress")}</div></div></div>`;
+        return `<a class="dcard frame" href="#/d/${e.id}/overview" style="--c-accent:${th.accent}">
+          <div class="dcard-art">${banner(e.theme, e.motif, e.id)}</div>
+          <div class="dcard-body">
+            <h3>${esc(d.name)}</h3>
+            <div class="tag">${esc(d.subtitle || d.zone || "")}</div>
+            <div class="dcard-meta">
+              ${factionPill(d.faction)}
+              <span class="pill gold">${t("card.lv")} <b>${esc(levelText(d))}</b></span>
+              <span class="pill"><b>${arr(d.bosses).length}</b> ${t("card.bosses")}</span>
+              <span class="pill"><b>${allLoot(d).length}</b> ${t("card.items")}</span>
+            </div>
+          </div>
+        </a>`;
+      }).join("") + `</div>`;
+    });
+    html += `</div>`;
+    app.innerHTML = html;
+  }
+  const titleCase = (s) => s.split("-").map((w) => w[0].toUpperCase() + w.slice(1)).join(" ");
+
+  /* =========================================================
+     DUNGEON
+     ========================================================= */
+  const TABS = [
+    { id: "overview", icon: UI.overview },
+    { id: "map", icon: UI.map },
+    { id: "bosses", icon: UI.bosses },
+    { id: "loot", icon: UI.loot },
+    { id: "quests", icon: UI.quests }
+  ];
+
+  let mapApi = null;
+  function dungeon(id, tab, sub) {
+    const d = data(id);
+    if (!d) return notFound();
+    const e = entryFor(id) || { theme: "fire", motif: "lava" };
+    applyTheme(e.theme);
+    setNav(id);
+    if (mapApi) { mapApi.stop(); mapApi = null; }
+    ITEMS.length = 0;
+    tab = TABS.some((x) => x.id === tab) ? tab : "overview";
+    const counts = { bosses: arr(d.bosses).length, loot: allLoot(d).length, quests: arr(d.quests).length, map: arr(d.route).length };
+
+    app.innerHTML = `<div class="wrap fade-in">
+      <section class="banner frame">
+        <div class="banner-art">${banner(e.theme, e.motif, id)}</div>
+        <div class="banner-content">
+          <div>
+            <div class="crumbs"><a href="#/">${t("crumb.dungeons")}</a> · ${esc(d.zone || "")}</div>
+            <h1>${esc(d.name)}</h1>
+            <div class="subtitle">${esc(d.subtitle || "")}</div>
+          </div>
+          <div class="stat-row">
+            <div class="stat"><span class="v">${esc(levelText(d))}</span><span class="k">${t("stat.levels")}</span></div>
+            <div class="stat"><span class="v">${counts.bosses}</span><span class="k">${t("stat.bosses")}</span></div>
+            <div class="stat"><span class="v">${counts.loot}</span><span class="k">${t("stat.items")}</span></div>
+            <div class="stat"><span class="v">${esc(d.players || 5)}</span><span class="k">${t("stat.players")}</span></div>
+            ${d.estimatedClear ? `<div class="stat"><span class="v">${esc(String(d.estimatedClear).replace(/\s*min(utes)?/i, "m"))}</span><span class="k">${t("stat.clear")}</span></div>` : ""}
+          </div>
+        </div>
+      </section>
+      <nav class="tabs" role="tablist" aria-label="${t("tabs.label")}">
+        ${TABS.map((x) => `<a class="tab" role="tab" href="#/d/${id}/${x.id}" aria-selected="${x.id === tab}">${x.icon}${t("tab." + x.id)}${counts[x.id] ? ` <span class="n">${counts[x.id]}</span>` : ""}</a>`).join("")}
+      </nav>
+      <div id="tabBody" class="fade-in"></div>
+    </div>`;
+    const body = document.getElementById("tabBody");
+    ({ overview, map: mapTab, bosses: bossTab, loot: lootTab, quests: questTab })[tab](body, d, e, sub);
+  }
+
+  /* ---------- overview ---------- */
+  function overview(el, d, e) {
+    const roster = arr(d.bosses).slice().sort((a, b) => (a.order || 0) - (b.order || 0));
+    el.innerHTML = `<div class="grid-2">
+      <div class="stack">
+        <section class="frame panel corners">
+          <h2>${t("ov.overview")}</h2>
+          <p>${esc(d.overview || "")}</p>
+          ${d.lore ? `<div class="divider"></div><h3>${t("ov.lore")}</h3><p class="muted">${esc(d.lore)}</p>` : ""}
+        </section>
+        ${arr(d.tips).length ? `<section class="frame panel"><h2>${t("ov.tips")}</h2><ul class="list-tips">${d.tips.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section>` : ""}
+        <section class="frame panel"><h2>${t("ov.getting")}</h2><p class="muted" style="margin:0">${esc(d.entrance || t("ov.noEntrance"))}</p></section>
+      </div>
+      <div class="stack">
+        <section class="frame panel">
+          <h2>${t("ov.bosses")}</h2>
+          <div class="roster">${roster.map((b) => `<a href="#/d/${d.id}/bosses/${esc(b.id)}" title="${esc(b.name)}">${portrait(enBoss(d, b), e.theme)}<span>${esc(b.name)}${b.optional ? `<br><span class="faint">${t("ov.optional")}</span>` : ""}</span></a>`).join("")}</div>
+        </section>
+        <section class="frame panel">
+          <h2>${t("ov.glance")}</h2>
+          <dl class="kv">
+            <dt>${t("ov.faction")}</dt><dd>${factionPill(d.faction)}</dd>
+            <dt>${t("ov.zone")}</dt><dd>${esc(d.zone || "—")}</dd>
+            <dt>${t("ov.levelRange")}</dt><dd>${d.levels ? `${esc(d.levels.min ?? "?")}–${esc(d.levels.max ?? "?")}${d.levels.recommended ? ` <span class="faint">(${esc(t("ov.best", { r: d.levels.recommended }))})</span>` : ""}` : "—"}</dd>
+            <dt>${t("ov.group")}</dt><dd>${esc(t("ov.players", { n: d.players || 5 }))}</dd>
+            ${d.estimatedClear ? `<dt>${t("ov.fullClear")}</dt><dd>${esc(d.estimatedClear)}</dd>` : ""}
+            <dt>${t("ov.quests")}</dt><dd>${arr(d.quests).length}</dd>
+            ${arr(d.sets).length ? `<dt>${t("ov.sets")}</dt><dd>${d.sets.map((s) => esc(s.name)).join(", ")}</dd>` : ""}
+          </dl>
+          <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap">
+            <a class="btn" href="#/d/${d.id}/map">${UI.map} ${t("ov.viewRoute")}</a>
+            <a class="btn ghost" href="#/d/${d.id}/loot">${UI.loot} ${t("ov.lootTable")}</a>
+          </div>
+        </section>
+        ${d.notes ? `<section class="frame panel"><h2>${t("ov.notes")}</h2><div class="notice">${esc(d.notes)}</div></section>` : ""}
+        ${arr(d.sources).length ? `<section class="frame panel"><h3>${t("ov.sources")}</h3><ul class="faint" style="margin:0;padding-left:18px;word-break:break-all">${d.sources.map((s) => `<li><a href="${esc(s)}" target="_blank" rel="noopener noreferrer">${esc(s.replace(/^https?:\/\/(www\.)?/, ""))}</a></li>`).join("")}</ul></section>` : ""}
+      </div>
+    </div>`;
+  }
+
+  /* ---------- map & route ---------- */
+  function mapTab(el, d, e) {
+    const route = arr(d.route);
+    const bossIn = (area) => arr(d.bosses).filter((b) => b.area === area);
+    const firstWord = (n) => String(n).replace(/^(the|lady|lord|dame|seigneur|le|la|les)\s+/i, "").split(/[\s,]+/)[0].replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const playLabel = `${UI.play} ${t("map.walk")}`;
+    el.innerHTML = `<div class="map-layout">
+      <section class="frame map-shell">
+        <div class="map-toolbar">
+          <button class="btn" id="playRoute">${playLabel}</button>
+          <button class="btn ghost" id="resetMap">${UI.reset} ${t("map.reset")}</button>
+          <span class="spacer"></span>
+          <button class="btn ghost" aria-pressed="true" data-layer="route">${t("map.layer.route")}</button>
+          <button class="btn ghost" aria-pressed="true" data-layer="bosses">${t("map.layer.bosses")}</button>
+          <button class="btn ghost" aria-pressed="true" data-layer="labels">${t("map.layer.labels")}</button>
+        </div>
+        <div class="map-canvas" id="mapCanvas"></div>
+        <div class="map-zoom"><button id="zIn" aria-label="${t("map.zoomIn")}">+</button><button id="zOut" aria-label="${t("map.zoomOut")}">−</button></div>
+        <div class="map-legend">
+          <span><i style="background:#7fc0ff"></i>${t("map.lg.entrance")}</span>
+          <span><i style="background:#ff5a3a"></i>${t("map.lg.boss")}</span>
+          <span><i style="background:#e8b84a"></i>${t("map.lg.optional")}</span>
+          ${arr(d.rares).length ? `<span><i style="background:#c0c0c0"></i>${t("map.lg.rare")}</span>` : ""}
+          <span><i style="background:var(--gold);border-radius:2px;height:3px;width:16px"></i>${t("map.lg.route")}</span>
+          <span><i style="background:#ff4a2a;opacity:.5"></i>${t("map.lg.danger")}</span>
+        </div>
+        <p class="faint" style="padding:4px 8px 0;margin:0">${(() => { const L = window.DungeonMap.layoutFor(d.id); return t(L && L.image ? "map.disclaimer.image" : L && L.diagram ? "map.disclaimer.city" : "map.disclaimer"); })()}</p>
+      </section>
+      <aside class="frame route-list">
+        <h2>${t("map.routeTitle")}</h2>
+        <div id="steps">${route.map((s) => {
+          const bs = bossIn(s.area).filter((b) => new RegExp(firstWord(b.name), "i").test(`${s.title} ${s.instructions}`));
+          return `<div class="route-step" data-step="${s.step}" tabindex="0">
+            <div class="num">${s.step}</div>
+            <div><h4>${esc(s.title)}</h4><p>${esc(s.instructions)}</p>
+            ${bs.map((b) => `<a class="boss-chip" href="#/d/${d.id}/bosses/${esc(b.id)}">☠ ${esc(b.name)}</a>`).join(" ")}</div>
+          </div>`;
+        }).join("")}</div>
+      </aside>
+    </div>`;
+
+    mapApi = window.DungeonMap.render(document.getElementById("mapCanvas"), d, e.theme, {
+      onStep: (n) => select(n, true, true),
+      onBoss: (bid) => (location.hash = `#/d/${d.id}/bosses/${bid}`),
+      tip: (ev, html) => showTip(ev, html)
+    });
+    const stepsEl = document.getElementById("steps");
+    function select(n, zoom, scroll) {
+      mapApi.setStep(n, zoom);
+      stepsEl.querySelectorAll(".route-step").forEach((x) => x.classList.toggle("active", +x.dataset.step === n));
+      if (scroll) { const s = stepsEl.querySelector(`[data-step="${n}"]`); if (s) s.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+    }
+    stepsEl.addEventListener("click", (ev) => { if (ev.target.closest("a")) return; const s = ev.target.closest(".route-step"); if (s) { mapApi.stop(); select(+s.dataset.step, true, false); } });
+    stepsEl.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { const s = ev.target.closest(".route-step"); if (s) select(+s.dataset.step, true, false); } });
+    const play = document.getElementById("playRoute");
+    play.onclick = () => {
+      if (mapApi.playing) { mapApi.stop(); play.innerHTML = playLabel; return; }
+      play.textContent = "■ " + t("map.stop");
+      mapApi.play((n) => select(n, false, true));
+      setTimeout(() => { if (!mapApi || !mapApi.playing) play.innerHTML = playLabel; }, route.length * 1600 + 200);
+    };
+    document.getElementById("resetMap").onclick = () => { mapApi.stop(); mapApi.reset(); select(-1); };
+    document.getElementById("zIn").onclick = () => mapApi.zoom(1.25);
+    document.getElementById("zOut").onclick = () => mapApi.zoom(1 / 1.25);
+    el.querySelectorAll("[data-layer]").forEach((b) => (b.onclick = () => {
+      const on = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", on);
+      mapApi.toggle(b.dataset.layer, on); if (b.dataset.layer === "bosses") mapApi.toggle("rares", on);
+    }));
+  }
+
+  /* ---------- bosses ---------- */
+  function bossTab(el, d, e, sub) {
+    const list = arr(d.bosses).slice().sort((a, b) => (a.order || 0) - (b.order || 0));
+    if (!list.length) { el.innerHTML = `<div class="frame panel empty">${t("boss.none")}</div>`; return; }
+    const cur = list.find((b) => b.id === sub) || list[0];
+    const bi = arr(d.bosses).indexOf(cur);
+    const area = arr(d.map && d.map.areas).find((a) => a.id === cur.area);
+    const roles = ["tank", "healer", "dps", "general"];
+    const loot = arr(cur.loot).map((it, j) => bind(it, enTwin(d, "boss", bi, j)));
+    el.innerHTML = `
+      <div class="boss-nav" role="tablist">${list.map((b) => `<button role="tab" aria-selected="${b.id === cur.id}" data-boss="${esc(b.id)}">${portrait(enBoss(d, b), e.theme)}<span>${b.order ? `${b.order}. ` : ""}${esc(b.name)}</span></button>`).join("")}</div>
+      <div class="grid-2 fade-in">
+        <div class="stack">
+          <section class="frame panel corners">
+            <div class="boss-head">
+              ${portrait(enBoss(d, cur), e.theme, "lg")}
+              <div>
+                <h2>${esc(cur.name)}</h2>
+                ${cur.title ? `<div class="btitle">&lt;${esc(cur.title)}&gt;</div>` : ""}
+                <div class="pills">
+                  ${cur.level ? `<span class="pill gold">${esc(cur.level)}</span>` : ""}
+                  ${area ? `<a class="pill" href="#/d/${d.id}/map">⌖ ${esc(area.name)}</a>` : ""}
+                  ${cur.optional ? `<span class="pill">${t("boss.optional")}</span>` : ""}
+                </div>
+              </div>
+            </div>
+            <p>${esc(cur.summary || "")}</p>
+            ${cur.creature ? `<p class="faint" style="margin:0">${esc(cur.creature)}</p>` : ""}
+          </section>
+          <section class="frame panel">
+            <h2>${t("boss.abilities")}</h2>
+            ${arr(cur.abilities).map((a) => `<div class="ability${a.important ? " important" : ""}">
+              ${abilityIcon(a)}
+              <div><h4>${esc(a.name)} ${a.important ? `<span class="role warn">${t("boss.key")}</span>` : ""} ${a.role ? `<span class="role ${esc(a.role)}">${esc(t("role." + a.role))}</span>` : ""}</h4><p>${esc(a.description)}</p></div>
+            </div>`).join("") || `<p class="muted">${t("boss.noAbilities")}</p>`}
+          </section>
+          <section class="frame panel">
+            <h2>${t("boss.strategy")}</h2>
+            <div class="strategy">${roles.filter((k) => cur.strategy && cur.strategy[k]).map((k) => `<div class="strat ${k}"><h4>${ROLE[k]}${t("role." + k)}</h4><p>${esc(cur.strategy[k])}</p></div>`).join("") || `<p class="muted">${t("boss.noStrategy")}</p>`}</div>
+          </section>
+        </div>
+        <div class="stack">
+          <section class="frame panel">
+            <h2>${t("boss.loot")}</h2>
+            <div class="item-list">${loot.map((it) => itemRow(it, t("loot.dropsFrom", { name: cur.name }))).join("") || `<p class="muted">${t("boss.noLoot")}</p>`}</div>
+          </section>
+          ${(() => {
+            const i = list.indexOf(cur), prev = list[i - 1], next = list[i + 1];
+            return `<div style="display:flex;gap:8px;justify-content:space-between">
+              ${prev ? `<a class="btn ghost" href="#/d/${d.id}/bosses/${esc(prev.id)}">← ${esc(prev.name)}</a>` : "<span></span>"}
+              ${next ? `<a class="btn" href="#/d/${d.id}/bosses/${esc(next.id)}">${esc(next.name)} →</a>` : ""}
+            </div>`;
+          })()}
+        </div>
+      </div>`;
+    el.querySelectorAll(".boss-nav [data-boss]").forEach((b) => (b.onclick = () => (location.hash = `#/d/${d.id}/bosses/${b.dataset.boss}`)));
+    const sel = el.querySelector('.boss-nav [aria-selected="true"]'); if (sel) sel.scrollIntoView({ inline: "center", block: "nearest" });
+  }
+
+  /* ---------- loot ---------- */
+  const lootState = {}; // per dungeon, survives language switches
+  function lootTab(el, d) {
+    const rows = allLoot(d).map((r) => {
+      const s = setOf(d, r.item.name);
+      if (s && !r.item.set) r.item.set = s.name;
+      return { ...r, suit: suitOf(r.item), idx: regItem(r.item, r.src) };
+    });
+    const slots = [...new Set(rows.map((r) => r.item.slot).filter(Boolean))].sort((a, b) => a.localeCompare(b, lang()));
+    const types = [...new Set(rows.map((r) => r.item.type).filter(Boolean))].sort((a, b) => a.localeCompare(b, lang()));
+    const srcs = [...new Set(rows.map((r) => r.srcName))];
+    const quals = [...new Set(rows.map((r) => r.item.quality || "common"))].sort((a, b) => QUAL_ORDER[a] - QUAL_ORDER[b]);
+    const classes = Object.keys(CL.CLASSES).filter((c) => rows.some((r) => r.suit && r.suit.some((s) => s.cls === c)));
+    const prev = lootState[d.id] || {};
+    const state = lootState[d.id] = { q: "", slot: "", type: "", src: "", cls: prev.cls || null, quals: new Set(quals), sort: prev.sort || "src", dir: prev.dir || 1 };
+
+    el.innerHTML = `
+      <section class="frame panel">
+        <div class="loot-filters">
+          <label class="search">${UI.search}<input id="lq" type="search" placeholder="${esc(t("loot.search"))}" aria-label="${esc(t("loot.search"))}"></label>
+          <select class="sel" id="lslot" aria-label="${esc(t("loot.col.slot"))}"><option value="">${t("loot.allSlots")}</option>${slots.map((s) => `<option>${esc(s)}</option>`).join("")}</select>
+          <select class="sel" id="ltype" aria-label="${esc(t("loot.col.type"))}"><option value="">${t("loot.allTypes")}</option>${types.map((s) => `<option>${esc(s)}</option>`).join("")}</select>
+          <select class="sel" id="lsrc" aria-label="${esc(t("loot.col.src"))}"><option value="">${t("loot.allSources")}</option>${srcs.map((s) => `<option>${esc(s)}</option>`).join("")}</select>
+          <div class="qchips" aria-label="${esc(t("loot.quality"))}">${quals.map((q) => `<button class="qchip q-${q}" style="color:var(--q-${q === "rare" ? "rare-text" : q})" data-q="${q}" aria-pressed="true" title="${esc(t("q." + q))}"></button>`).join("")}</div>
+        </div>
+        <div class="loot-filters">
+          <div class="class-filter" role="group" aria-label="${esc(t("loot.col.for"))}">
+            ${classes.map((c) => `<button data-c="${c}" aria-pressed="${state.cls === c}" title="${esc(CL.className(c, lang()))}">${CL.strip([{ cls: c, specs: Object.keys(CL.CLASSES[c].specs), all: true }], lang())}</button>`).join("")}
+          </div>
+        </div>
+        <div class="table-scroll"><table class="loot-table">
+          <thead><tr>
+            <th data-sort="name">${t("loot.col.item")} <span class="arr"></span></th>
+            <th data-sort="slot">${t("loot.col.slot")} <span class="arr"></span></th>
+            <th data-sort="type" class="hide-sm">${t("loot.col.type")} <span class="arr"></span></th>
+            <th data-sort="req" class="hide-sm">${t("loot.col.req")} <span class="arr"></span></th>
+            <th>${t("loot.col.for")}</th>
+            <th data-sort="src">${t("loot.col.src")} <span class="arr"></span></th>
+            <th data-sort="drop" class="hide-sm">${t("loot.col.drop")} <span class="arr"></span></th>
+          </tr></thead>
+          <tbody id="ltbody"></tbody>
+        </table></div>
+        <p class="loot-note">${t("loot.forNote")}</p>
+        ${arr(d.sets).map((s) => `<div class="divider"></div><h3>${esc(s.name)}</h3><p class="faint" style="margin:0 0 6px">${arr(s.pieces).map(esc).join(" · ")}</p><ul class="list-tips">${arr(s.bonuses).map((b) => `<li style="color:#ffd100">${esc(b)}</li>`).join("")}</ul>`).join("")}
+      </section>`;
+
+    const tb = document.getElementById("ltbody");
+    const key = (r) => ({ name: r.item.name, slot: r.item.slot || "", type: r.item.type || "", req: +r.item.reqLevel || 0, src: srcs.indexOf(r.srcName), drop: parseFloat(String(r.item.dropRate).replace(",", ".")) || 0 })[state.sort];
+    function draw() {
+      const q = state.q.toLowerCase();
+      const list = rows.filter((r) => {
+        const it = r.item;
+        if (!state.quals.has(it.quality || "common")) return false;
+        if (state.slot && it.slot !== state.slot) return false;
+        if (state.type && it.type !== state.type) return false;
+        if (state.src && r.srcName !== state.src) return false;
+        if (state.cls && !(r.suit && r.suit.some((s) => s.cls === state.cls))) return false;
+        if (q && !`${it.name} ${arr(it.stats).join(" ")} ${arr(it.effects).join(" ")} ${it.slot} ${it.type} ${r.srcName}`.toLowerCase().includes(q)) return false;
+        return true;
+      }).sort((a, b) => { const x = key(a), y = key(b); return (typeof x === "string" ? x.localeCompare(y, lang()) : x - y) * state.dir; });
+      tb.innerHTML = list.map((r) => `<tr class="row">
+        <td><div class="cell-item" tabindex="0" data-item="${r.idx}">${itemIcon(r.item)}<span class="q-${esc(r.item.quality || "common")}" style="font-family:var(--f-ui)">${esc(r.item.name)}</span></div></td>
+        <td>${esc(r.item.slot || "—")}</td>
+        <td class="hide-sm">${esc(r.item.type || "—")}</td>
+        <td class="hide-sm">${esc(r.item.reqLevel || "—")}</td>
+        <td>${r.suit && r.suit.length ? CL.strip(r.suit, lang()) : `<span class="faint">${r.suit ? "—" : t("loot.anyone")}</span>`}</td>
+        <td>${r.kind === "boss" ? `<a href="#/d/${d.id}/bosses/${esc(r.srcId)}">${esc(r.srcName)}</a>` : esc(r.srcName)}</td>
+        <td class="hide-sm">${esc(r.item.dropRate || "—")}</td>
+      </tr>`).join("") || `<tr><td colspan="7" class="empty">${t("loot.empty")}</td></tr>`;
+      el.querySelectorAll("th[data-sort] .arr").forEach((a) => (a.textContent = a.parentElement.dataset.sort === state.sort ? (state.dir > 0 ? "▲" : "▼") : ""));
+    }
+    document.getElementById("lq").oninput = (ev) => { state.q = ev.target.value; draw(); };
+    document.getElementById("lslot").onchange = (ev) => { state.slot = ev.target.value; draw(); };
+    document.getElementById("ltype").onchange = (ev) => { state.type = ev.target.value; draw(); };
+    document.getElementById("lsrc").onchange = (ev) => { state.src = ev.target.value; draw(); };
+    el.querySelectorAll(".qchip").forEach((b) => (b.onclick = () => {
+      const q = b.dataset.q, on = !state.quals.has(q); on ? state.quals.add(q) : state.quals.delete(q); b.setAttribute("aria-pressed", on); draw();
+    }));
+    el.querySelectorAll(".class-filter [data-c]").forEach((b) => (b.onclick = () => {
+      state.cls = state.cls === b.dataset.c ? null : b.dataset.c;
+      el.querySelectorAll(".class-filter [data-c]").forEach((x) => x.setAttribute("aria-pressed", x.dataset.c === state.cls));
+      draw();
+    }));
+    el.querySelectorAll("th[data-sort]").forEach((th) => (th.onclick = () => { if (state.sort === th.dataset.sort) state.dir *= -1; else { state.sort = th.dataset.sort; state.dir = 1; } draw(); }));
+    draw();
+  }
+
+  /* ---------- quests ---------- */
+  function questTab(el, d) {
+    const qs = arr(d.quests);
+    el.innerHTML = qs.length ? `<div class="quest-grid">${qs.map((q) => `<article class="quest frame">
+      <span class="qmark" aria-hidden="true">!</span>
+      <h3>${esc(q.name)}</h3>
+      <div class="qmeta">${factionPill(q.faction)}${q.giver ? `<span class="pill">${esc(q.giver)}</span>` : ""}</div>
+      ${q.location ? `<div class="faint">${esc(q.location)}</div>` : ""}
+      <div class="qlabel">${t("q.objective")}</div><div class="qobj">${esc(q.objective || "—")}</div>
+      ${arr(q.rewards).length ? `<div class="qlabel">${t("q.rewards")}</div><div class="qrew">${q.rewards.map((r) => esc(typeof r === "string" ? r : r.name)).join("<br>")}</div>` : ""}
+    </article>`).join("")}</div>` : `<div class="frame panel empty">${t("q.none")}</div>`;
+  }
+
+  function notFound() {
+    app.innerHTML = `<div class="wrap"><div class="frame panel empty" style="margin-top:40px">${t("notFound")} <a href="#/">${t("backHome")}</a></div></div>`;
+  }
+
+  /* ---------- nav, static text, language toggle ---------- */
+  const topnav = document.getElementById("topnav");
+  function buildNav() {
+    topnav.innerHTML = C.sections.flatMap((s) => s.entries).filter((e) => has(e.id)).map((e) => `<a href="#/d/${e.id}/overview" data-id="${e.id}">${esc(data(e.id).name)}</a>`).join("");
+    topnav.setAttribute("aria-label", t("section.dungeons"));
+  }
+  function setNav(id) { topnav.querySelectorAll("a").forEach((a) => a.classList.toggle("active", a.dataset.id === id)); topnav.classList.remove("open"); }
+  document.getElementById("navToggle").onclick = (ev) => { const o = topnav.classList.toggle("open"); ev.currentTarget.setAttribute("aria-expanded", o); };
+
+  function applyStatic() {
+    document.title = t("site.title");
+    document.querySelectorAll("[data-i18n]").forEach((n) => (n.textContent = t(n.dataset.i18n)));
+    document.querySelectorAll("[data-i18n-html]").forEach((n) => (n.innerHTML = t(n.dataset.i18nHtml)));
+    document.getElementById("navToggle").setAttribute("aria-label", t("nav.menu"));
+    const lt = document.getElementById("langToggle");
+    lt.setAttribute("aria-label", t("lang.label"));
+    lt.querySelectorAll("[data-lang]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.lang === lang()));
+  }
+  document.getElementById("langToggle").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-lang]"); if (b) window.I18n.setLang(b.dataset.lang);
+  });
+  window.I18n.onChange(() => {
+    const y = window.scrollY;
+    applyStatic(); buildNav(); render();
+    window.scrollTo({ top: y, behavior: "instant" });
+  });
+
+  /* ---------- router ---------- */
+  let last = "";
+  function render() {
+    tooltip.hidden = true;
+    const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
+    if (parts[0] === "d" && parts[1]) dungeon(parts[1], parts[2] || "overview", parts[3]);
+    else home();
+  }
+  function route() {
+    const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
+    const key = parts.slice(0, 3).join("/");
+    render();
+    if (key !== last) window.scrollTo({ top: 0, behavior: "instant" });
+    last = key;
+  }
+  window.addEventListener("hashchange", route);
+  applyStatic(); buildNav(); embers(); route();
+})();

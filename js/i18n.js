@@ -1,0 +1,159 @@
+/* =========================================================
+   I18n: English / French interface strings + language state
+   Dungeon content itself lives in data/<id>.js (EN) and data/fr/<id>.js (FR).
+   ========================================================= */
+(function () {
+  "use strict";
+
+  const STR = {
+    en: {
+      "site.title": "Forever Codex — Dungeon Guides",
+      "brand.sub": "Dungeon & Raid Guides",
+      "nav.menu": "Open dungeon menu",
+      "lang.label": "Language",
+      "footer": "Fan-made guide for <strong>WoW Forever</strong>. Not affiliated with or endorsed by Blizzard Entertainment. Game icons © Blizzard Entertainment, served by Wowhead. In-game maps © Blizzard Entertainment via Wowhead; routes and markers are placed by this guide. Item and ability data comes from community sources and may change with patches.",
+
+      "home.eyebrow": "WoW Forever · Field Guides",
+      "home.title": "The Forever Codex",
+      "home.lead": "Maps, full-clear routes, boss tactics and every drop for each dungeon. Pick an instance, follow the route, and collect your loot.",
+      "home.guides": "{n} GUIDES", "home.guide": "1 GUIDE", "home.soon": "COMING SOON",
+      "home.raidsSoon": "Raid guides are planned. They will use the same map, route, boss and loot layout.",
+      "home.inProgress": "Guide in progress…",
+      "section.dungeons": "Dungeons", "section.raids": "Raids",
+      "card.bosses": "bosses", "card.items": "items", "card.lv": "Lv",
+
+      "crumb.dungeons": "Dungeons",
+      "stat.levels": "Levels", "stat.bosses": "Bosses", "stat.items": "Items", "stat.players": "Players", "stat.clear": "Clear",
+      "tabs.label": "Guide sections",
+      "tab.overview": "Overview", "tab.map": "Map & Route", "tab.bosses": "Bosses", "tab.loot": "Loot", "tab.quests": "Quests",
+
+      "ov.overview": "Overview", "ov.lore": "Lore", "ov.tips": "Group Tips", "ov.getting": "Getting There",
+      "ov.noEntrance": "Entrance details not yet documented.",
+      "ov.bosses": "Bosses", "ov.optional": "optional", "ov.glance": "At a Glance",
+      "ov.faction": "Faction", "ov.zone": "Zone", "ov.levelRange": "Level range", "ov.best": "best {r}",
+      "ov.group": "Group", "ov.players": "{n} players", "ov.fullClear": "Full clear", "ov.quests": "Quests", "ov.sets": "Sets",
+      "ov.viewRoute": "View route", "ov.lootTable": "Loot table", "ov.notes": "Notes", "ov.sources": "Sources",
+
+      "map.walk": "Walk the route", "map.stop": "Stop", "map.reset": "Reset view",
+      "map.layer.route": "Route", "map.layer.bosses": "Bosses", "map.layer.labels": "Labels",
+      "map.zoomIn": "Zoom in", "map.zoomOut": "Zoom out",
+      "map.lg.entrance": "Entrance", "map.lg.boss": "Boss", "map.lg.optional": "Optional boss", "map.lg.rare": "Rare spawn",
+      "map.lg.route": "Full-clear route", "map.lg.danger": "High danger",
+      "map.disclaimer": "Stylised layout diagram, not to scale. Scroll or pinch to zoom, drag to pan.",
+      "map.disclaimer.image": "In-game map © Blizzard Entertainment, via Wowhead. Route and markers are placed by this guide. Scroll or pinch to zoom, drag to pan.",
+      "map.disclaimer.city": "No in-game map exists for this dungeon, so this diagram follows the real layout of the ruined city, not to scale. Scroll or pinch to zoom, drag to pan.",
+      "map.routeTitle": "Full-Clear Route", "map.aria": "Map of {name}",
+      "map.tip.click": "Click for strategy", "map.tip.rare": "Rare", "map.tip.danger": "Danger: {d}",
+      "danger.low": "low", "danger.medium": "medium", "danger.high": "high",
+
+      "boss.none": "No bosses documented yet.", "boss.optional": "Optional",
+      "boss.abilities": "Abilities", "boss.key": "Key mechanic", "boss.noAbilities": "No abilities documented.",
+      "boss.strategy": "Strategy", "boss.noStrategy": "No strategy documented.",
+      "boss.loot": "Loot", "boss.noLoot": "No loot documented.",
+      "role.tank": "Tank", "role.healer": "Healer", "role.dps": "Damage", "role.general": "Everyone", "role.all": "All",
+
+      "loot.search": "Search items, stats, effects…", "loot.allSlots": "All slots", "loot.allTypes": "All types",
+      "loot.allSources": "All sources", "loot.allClasses": "All classes", "loot.quality": "Quality",
+      "loot.col.item": "Item", "loot.col.slot": "Slot", "loot.col.type": "Type", "loot.col.req": "Req",
+      "loot.col.for": "Best for", "loot.col.src": "Source", "loot.col.drop": "Drop",
+      "loot.empty": "No items match these filters.", "loot.anyone": "Anyone",
+      "loot.dropsFrom": "Drops from {name}", "loot.rare": "{name} (Rare)", "loot.quest": "Quest reward",
+      "loot.forNote": "Class and spec suggestions are worked out from each item's armour type, weapon type and stats for levels below 40.",
+
+      "q.none": "No quests documented yet.", "q.objective": "Objective", "q.rewards": "Rewards",
+      "tt.damage": "{d} Damage", "tt.speed": "Speed {s}", "tt.dps": "({d} damage per second)", "tt.armor": "{a} Armor",
+      "tt.req": "Requires Level {n}", "tt.ilvl": "Item Level {n}", "tt.unique": "Unique", "tt.for": "Suited to",
+
+      "faction.Horde": "Horde", "faction.Alliance": "Alliance", "faction.Both": "Both factions",
+      "q.poor": "Poor", "q.common": "Common", "q.uncommon": "Uncommon", "q.rare": "Rare", "q.epic": "Epic", "q.legendary": "Legendary",
+      "notFound": "That guide isn't here yet.", "backHome": "Back to all dungeons"
+    },
+    fr: {
+      "site.title": "Forever Codex — Guides de donjons",
+      "brand.sub": "Guides de donjons & raids",
+      "nav.menu": "Ouvrir le menu des donjons",
+      "lang.label": "Langue",
+      "footer": "Guide de fans pour <strong>WoW Forever</strong>. Non affilié à Blizzard Entertainment ni approuvé par celui-ci. Icônes du jeu © Blizzard Entertainment, fournies par Wowhead. Cartes du jeu © Blizzard Entertainment via Wowhead ; les parcours et repères sont placés par ce guide. Les données d'objets et de techniques proviennent de sources communautaires et peuvent changer avec les mises à jour.",
+
+      "home.eyebrow": "WoW Forever · Guides de terrain",
+      "home.title": "Le Forever Codex",
+      "home.lead": "Plans, parcours complets, tactiques de boss et tout le butin de chaque donjon. Choisissez une instance, suivez le parcours et récupérez votre butin.",
+      "home.guides": "{n} GUIDES", "home.guide": "1 GUIDE", "home.soon": "BIENTÔT",
+      "home.raidsSoon": "Les guides de raid sont prévus. Ils reprendront la même présentation : plan, parcours, boss et butin.",
+      "home.inProgress": "Guide en préparation…",
+      "section.dungeons": "Donjons", "section.raids": "Raids",
+      "card.bosses": "boss", "card.items": "objets", "card.lv": "Niv.",
+
+      "crumb.dungeons": "Donjons",
+      "stat.levels": "Niveaux", "stat.bosses": "Boss", "stat.items": "Objets", "stat.players": "Joueurs", "stat.clear": "Durée",
+      "tabs.label": "Sections du guide",
+      "tab.overview": "Aperçu", "tab.map": "Plan & parcours", "tab.bosses": "Boss", "tab.loot": "Butin", "tab.quests": "Quêtes",
+
+      "ov.overview": "Aperçu", "ov.lore": "Histoire", "ov.tips": "Conseils de groupe", "ov.getting": "Comment s'y rendre",
+      "ov.noEntrance": "L'accès n'est pas encore documenté.",
+      "ov.bosses": "Boss", "ov.optional": "facultatif", "ov.glance": "En bref",
+      "ov.faction": "Faction", "ov.zone": "Zone", "ov.levelRange": "Niveaux", "ov.best": "idéal {r}",
+      "ov.group": "Groupe", "ov.players": "{n} joueurs", "ov.fullClear": "Nettoyage complet", "ov.quests": "Quêtes", "ov.sets": "Ensembles",
+      "ov.viewRoute": "Voir le parcours", "ov.lootTable": "Table de butin", "ov.notes": "Remarques", "ov.sources": "Sources",
+
+      "map.walk": "Suivre le parcours", "map.stop": "Arrêter", "map.reset": "Réinitialiser",
+      "map.layer.route": "Parcours", "map.layer.bosses": "Boss", "map.layer.labels": "Noms",
+      "map.zoomIn": "Zoom avant", "map.zoomOut": "Zoom arrière",
+      "map.lg.entrance": "Entrée", "map.lg.boss": "Boss", "map.lg.optional": "Boss facultatif", "map.lg.rare": "Rare",
+      "map.lg.route": "Parcours complet", "map.lg.danger": "Danger élevé",
+      "map.disclaimer": "Schéma stylisé, pas à l'échelle. Molette ou pincement pour zoomer, glisser pour déplacer.",
+      "map.disclaimer.image": "Carte du jeu © Blizzard Entertainment, via Wowhead. Le parcours et les repères sont placés par ce guide. Molette ou pincement pour zoomer, glisser pour déplacer.",
+      "map.disclaimer.city": "Il n'existe pas de carte en jeu pour ce donjon : ce schéma reprend la disposition réelle de la ville en ruine, sans être à l'échelle. Molette ou pincement pour zoomer, glisser pour déplacer.",
+      "map.routeTitle": "Parcours complet", "map.aria": "Plan de {name}",
+      "map.tip.click": "Cliquez pour la stratégie", "map.tip.rare": "Rare", "map.tip.danger": "Danger : {d}",
+      "danger.low": "faible", "danger.medium": "moyen", "danger.high": "élevé",
+
+      "boss.none": "Aucun boss documenté pour l'instant.", "boss.optional": "Facultatif",
+      "boss.abilities": "Techniques", "boss.key": "Mécanique clé", "boss.noAbilities": "Aucune technique documentée.",
+      "boss.strategy": "Stratégie", "boss.noStrategy": "Aucune stratégie documentée.",
+      "boss.loot": "Butin", "boss.noLoot": "Aucun butin documenté.",
+      "role.tank": "Tank", "role.healer": "Soigneur", "role.dps": "Dégâts", "role.general": "Tout le monde", "role.all": "Tous",
+
+      "loot.search": "Rechercher objets, caractéristiques, effets…", "loot.allSlots": "Tous les emplacements", "loot.allTypes": "Tous les types",
+      "loot.allSources": "Toutes les sources", "loot.allClasses": "Toutes les classes", "loot.quality": "Qualité",
+      "loot.col.item": "Objet", "loot.col.slot": "Emplacement", "loot.col.type": "Type", "loot.col.req": "Niv.",
+      "loot.col.for": "Idéal pour", "loot.col.src": "Source", "loot.col.drop": "Butin",
+      "loot.empty": "Aucun objet ne correspond à ces filtres.", "loot.anyone": "Tout le monde",
+      "loot.dropsFrom": "Butin de {name}", "loot.rare": "{name} (rare)", "loot.quest": "Récompense de quête",
+      "loot.forNote": "Les suggestions de classe et de spécialisation sont déduites du type d'armure, du type d'arme et des caractéristiques de chaque objet, pour les niveaux inférieurs à 40.",
+
+      "q.none": "Aucune quête documentée pour l'instant.", "q.objective": "Objectif", "q.rewards": "Récompenses",
+      "tt.damage": "Dégâts : {d}", "tt.speed": "Vitesse {s}", "tt.dps": "({d} dégâts par seconde)", "tt.armor": "Armure : {a}",
+      "tt.req": "Niveau {n} requis", "tt.ilvl": "Niveau d'objet {n}", "tt.unique": "Unique", "tt.for": "Convient à",
+
+      "faction.Horde": "Horde", "faction.Alliance": "Alliance", "faction.Both": "Les deux factions",
+      "q.poor": "Médiocre", "q.common": "Courant", "q.uncommon": "Inhabituel", "q.rare": "Rare", "q.epic": "Épique", "q.legendary": "Légendaire",
+      "notFound": "Ce guide n'existe pas encore.", "backHome": "Retour aux donjons"
+    }
+  };
+
+  const LANGS = ["en", "fr"];
+  function readStored() {
+    try { const u = new URLSearchParams(location.search).get("lang"); if (LANGS.includes(u)) return u; } catch (e) { /* ignore */ }
+    try { const s = localStorage.getItem("codex-lang"); if (LANGS.includes(s)) return s; } catch (e) { /* storage blocked */ }
+    return (navigator.language || "en").toLowerCase().startsWith("fr") ? "fr" : "en";
+  }
+  let lang = readStored();
+  const listeners = [];
+
+  function t(key, vars) {
+    let s = (STR[lang] && STR[lang][key]) ?? STR.en[key] ?? key;
+    if (vars) s = s.replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? ""));
+    return s;
+  }
+  function setLang(l) {
+    if (!LANGS.includes(l) || l === lang) return;
+    lang = l;
+    try { localStorage.setItem("codex-lang", l); } catch (e) { /* storage blocked */ }
+    document.documentElement.lang = l;
+    listeners.forEach((fn) => fn(l));
+  }
+  document.documentElement.lang = lang;
+
+  window.I18n = { t, setLang, get lang() { return lang; }, onChange: (fn) => listeners.push(fn), LANGS };
+})();

@@ -1,0 +1,48 @@
+# Forever Codex: WoW Forever Dungeon Guides
+
+A static site with no build step: plain HTML, CSS and JavaScript.
+
+## Run it
+
+```powershell
+python -m http.server 8640 --bind 127.0.0.1
+```
+
+Then open http://localhost:8640. Opening `index.html` straight from disk also works in most browsers.
+
+## Layout
+
+| Path | Purpose |
+|---|---|
+| `index.html` | Page shell; loads the data files and scripts |
+| `css/styles.css` | WoW-styled UI (frames, tooltips, item-quality colours, themes) |
+| `fonts/` | Self-hosted Cinzel, Marcellus and Inter (Fontsource 5.3.0, SIL Open Font License); no Google Fonts |
+| `js/i18n.js` | English/French interface text and the language switch (remembered per browser; `?lang=fr` also works) |
+| `js/art.js` | Real game icons from Wowhead's CDN, drawn over original SVG art used as an offline fallback; banners and boss portraits |
+| `js/classes.js` | Works out which classes and specs suit each item, and draws the class/spec icons |
+| `js/map.js` | Interactive dungeon map: rooms, tunnels, animated full-clear route, pan and zoom |
+| `js/app.js` | Routing and pages: Overview, Map & Route, Bosses, Loot, Quests |
+| `data/catalog.js` | Guide order, sections (dungeons and raids) and colour themes |
+| `data/maps.js` | Map layouts shared by both languages: which game map image to use, and where the entrance, bosses, room labels and each route step sit (percent of the image). Dungeons with no game map use a diagram with room boxes, streets and an outline |
+| `data/<id>.js` | One file per dungeon with all its content (English) |
+| `data/fr/<id>.js` | French copy of the same file: identical structure, translated text |
+
+## Add a dungeon or raid
+
+1. Copy any `data/*.js` file to `data/<new-id>.js` and fill it in. The schema is the same in every file.
+   - `map.areas` are rooms on a 1000×700 canvas (`x`, `y` = top-left; `w`, `h` = size).
+   - `map.connections` are tunnels between room ids.
+   - `route` is the ordered full clear. The map finds the tunnel path between steps by itself.
+   - `bosses[].area` places the boss on the map; `bosses[].loot` feeds the loot table and tooltips.
+   - Each item and ability takes an `icon`: the Blizzard icon file name (e.g. `inv_sword_16`), loaded from `wow.zamimg.com`.
+   - An item can override the automatic class suggestions with `"for": ["warrior", "paladin:holy"]`.
+   - For French, copy the finished file to `data/fr/<new-id>.js`, change the wrapper to `window.DUNGEONS_FR`, and translate only the text. Keep ids, numbers, icons and enum values (`faction`, `quality`, `role`, `danger`) exactly as they are, and keep every list in the same order: the French page reads class suggestions from the English item at the same position.
+2. Add `<script src="data/<new-id>.js"></script>` (and the `data/fr/` one) to `index.html`.
+3. Add a layout to `data/maps.js`. WoW Forever map renders live at `https://wow.zamimg.com/images/wow/classicplus/maps/enus/original/<zoneId>.jpg` (the zone id is on the dungeon's Wowhead page). Without one, the map falls back to the `map.areas` diagram from the data file.
+4. Add `{ id, theme, motif }` to the right section in `data/catalog.js`.
+   - Themes: `fire`, `stone`, `wild`, `plague`. Add more under `themes`.
+   - Motifs: `lava`, `forge`, `cavern`, `ruins`.
+
+## Data notes
+
+The content was gathered in November 2026 from WoW Forever community guides (Method, Warcraft Tavern, RankedBoost, Wowhead, warcraft.wiki.gg and others). Each dungeon file lists its `sources`, plus `notes` on where sources disagree. Maps are stylised diagrams built from route descriptions, not traced from in-game maps.
