@@ -124,7 +124,7 @@
     if (it.bind) h += `<div>${esc(it.bind)}</div>`;
     if (it.unique) h += `<div>${t("tt.unique")}</div>`;
     if (it.slot || it.type) h += line(it.slot, it.type);
-    if (it.damage) h += line(t("tt.damage", { d: it.damage }), it.speed ? t("tt.speed", { s: Number(it.speed).toFixed(2) }) : "");
+    if (it.damage) h += line(t("tt.damage", { d: String(it.damage).replace(/(Arcane|Fire|Frost|Shadow|Nature|Holy)/, (m) => t("school." + m)) }), it.speed ? t("tt.speed", { s: Number(it.speed).toFixed(2) }) : "");
     if (it.dps) h += `<div>${esc(t("tt.dps", { d: it.dps }))}</div>`;
     if (it.armor) h += `<div>${esc(t("tt.armor", { a: it.armor }))}</div>`;
     arr(it.stats).forEach((s) => (h += `<div>${esc(s)}</div>`));
@@ -700,13 +700,38 @@
 
   /* ---------- nav, static text, language toggle ---------- */
   const topnav = document.getElementById("topnav");
+  // One "Dungeons" menu that opens a panel of every guide, grouped by level, plus the Loot Finder link.
+  const NAV_BANDS = [[0, 24], [24, 40], [40, 99]];
   function buildNav() {
-    topnav.innerHTML = C.sections.flatMap((s) => s.entries).filter((e) => has(e.id)).map((e) => `<a href="#/d/${e.id}/overview" data-id="${e.id}">${esc(data(e.id).name)}</a>`).join("") +
+    const groups = C.sections.map((s) => {
+      const list = s.entries.filter((e) => has(e.id));
+      if (!list.length) return "";
+      const bands = NAV_BANDS.map(([lo, hi]) => {
+        const inBand = list.filter((e) => { const m = (data(e.id).levels || {}).min || 0; return m >= lo && m < hi; });
+        if (!inBand.length) return "";
+        const mins = inBand.map((e) => data(e.id).levels.min), maxs = inBand.map((e) => data(e.id).levels.max);
+        return `<div class="nav-band"><h4>${esc(t("nav.levels", { r: `${Math.min(...mins)}–${Math.max(...maxs)}` }))}</h4>${inBand.map((e) => {
+          const L = data(e.id).levels || {};
+          return `<a href="#/d/${e.id}/overview" data-id="${e.id}"><span>${esc(data(e.id).name)}</span><small>${esc(L.min ?? "?")}–${esc(L.max ?? "?")}</small></a>`;
+        }).join("")}</div>`;
+      }).join("");
+      return `<div class="nav-section"><h3>${esc(t("section." + s.id))}</h3><div class="nav-bands">${bands}</div></div>`;
+    }).join("");
+    topnav.innerHTML = `<div class="nav-menu"><button type="button" class="nav-menu-btn" aria-expanded="false" aria-haspopup="true">${esc(t("section.dungeons"))}<span class="caret" aria-hidden="true"></span></button><div class="nav-panel">${groups}</div></div>` +
       `<a href="#/loot" data-id="__finder" class="nav-finder">${UI.loot}${t("nav.finder")}</a>`;
     topnav.setAttribute("aria-label", t("section.dungeons"));
+    const btn = topnav.querySelector(".nav-menu-btn");
+    btn.onclick = (ev) => { ev.stopPropagation(); const o = topnav.classList.toggle("menu-open"); btn.setAttribute("aria-expanded", o); };
   }
-  function setNav(id) { topnav.querySelectorAll("a").forEach((a) => a.classList.toggle("active", a.dataset.id === id)); topnav.classList.remove("open"); }
-  document.getElementById("navToggle").onclick = (ev) => { const o = topnav.classList.toggle("open"); ev.currentTarget.setAttribute("aria-expanded", o); };
+  function closeMenus() { topnav.classList.remove("open", "menu-open"); const b = topnav.querySelector(".nav-menu-btn"); if (b) b.setAttribute("aria-expanded", "false"); }
+  function setNav(id) {
+    topnav.querySelectorAll("a").forEach((a) => a.classList.toggle("active", a.dataset.id === id));
+    const btn = topnav.querySelector(".nav-menu-btn"); if (btn) btn.classList.toggle("active", !!id && id !== "__finder");
+    closeMenus();
+  }
+  document.getElementById("navToggle").onclick = (ev) => { ev.stopPropagation(); const o = topnav.classList.toggle("open"); topnav.classList.toggle("menu-open", o); ev.currentTarget.setAttribute("aria-expanded", o); };
+  document.addEventListener("click", (ev) => { if (!ev.target.closest("#topnav")) closeMenus(); });
+  document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") closeMenus(); });
 
   function applyStatic() {
     document.title = t("site.title");
