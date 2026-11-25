@@ -207,6 +207,300 @@
       body += `<path d="${ridge(r, W, 470, 26, 60, false, H)}" fill="#04050a"/>`;
       body += `<g filter="url(#${id}blur2)" opacity=".7"><ellipse cx="400" cy="480" rx="520" ry="60" fill="${T.fog}"/><ellipse cx="1250" cy="490" rx="520" ry="54" fill="${T.fog}"/></g>`;
       body += `<g opacity=".5">${sparks(r, W, 470, 30, T.glow, 260)}</g>`;
+    } else if (motif === "deep") {
+      // a drowned temple seen from under the water: light shafts, broken columns, kelp, bubbles
+      body += `<rect width="${W}" height="70" fill="${T.glow}" opacity=".18"/>`;
+      body += `<path d="M0 70 Q200 54 400 70 T800 70 T1200 70 T1600 70" stroke="${T.glow}" stroke-width="4" fill="none" opacity=".4" filter="url(#${id}blur)"/>`;
+      for (let i = 0; i < 6; i++) {
+        const x = 120 + i * 270 + r() * 80;
+        body += `<path d="M${x} 60 L${x + 70} 60 L${x + 260} 520 L${x + 120} 520Z" fill="${T.glow}" opacity="${(.05 + r() * .06).toFixed(2)}" filter="url(#${id}blur)"/>`;
+      }
+      body += `<ellipse cx="800" cy="470" rx="760" ry="200" fill="url(#${id}glow)" opacity=".5"/>`;
+      // temple: stepped base, columns (some broken), pediment
+      body += `<path d="M420 470 L460 430 L1140 430 L1180 470Z M470 430 L500 410 L1100 410 L1130 430Z" fill="#06171d"/>`;
+      body += `<path d="M560 230 L800 140 L1040 230Z" fill="#071c24"/><rect x="560" y="226" width="480" height="20" fill="#071c24"/>`;
+      [600, 680, 760, 840, 920, 1000].forEach((cx, i) => {
+        const top = i === 4 ? 300 + r() * 40 : 246;
+        body += `<rect x="${cx - 18}" y="${top}" width="36" height="${410 - top}" fill="#082029"/><rect x="${cx - 24}" y="${top - 8}" width="48" height="10" fill="#082029"/>`;
+      });
+      body += `<path d="M916 412 L940 380 L986 392 L970 414Z" fill="#082029"/>`;
+      body += `<circle cx="800" cy="200" r="16" fill="${T.accent}" opacity=".8"/><circle cx="800" cy="200" r="70" fill="${T.accent}" opacity=".25" filter="url(#${id}blur2)"/>`;
+      // kelp
+      for (let i = 0; i < 26; i++) {
+        const x = r() * W, h = 90 + r() * 220, s = (r() - .5) * 60;
+        body += `<path d="M${x} 520 q${s} ${-h / 2} 0 ${-h} q${-s} ${h / 3} ${-4} ${h}" stroke="#0b3a33" stroke-width="${3 + r() * 5}" fill="none" opacity=".9"/>`;
+      }
+      body += `<path d="${ridge(r, W, 490, 18, 70, false, H)}" fill="#03100f"/>`;
+      // bubbles
+      for (let i = 0; i < 40; i++) body += `<circle cx="${(r() * W).toFixed(0)}" cy="${(80 + r() * 400).toFixed(0)}" r="${(1.5 + r() * 4).toFixed(1)}" fill="none" stroke="${T.glow}" stroke-opacity="${(.3 + r() * .5).toFixed(2)}" stroke-width="1.5"/>`;
+    } else if (motif === "prison") {
+      // a torchlit prison block: stone walls, barred cells, chains
+      body += `<ellipse cx="800" cy="440" rx="760" ry="240" fill="url(#${id}glow)" opacity=".55"/>`;
+      // stone courses
+      for (let y = 40; y < 470; y += 38) {
+        const off = (y / 38) % 2 ? 0 : 50;
+        for (let x = -off; x < W; x += 100) body += `<rect x="${x + 2}" y="${y + 2}" width="96" height="34" fill="#0f0d0c" opacity=".55"/>`;
+      }
+      // cells: arched openings with bars
+      [160, 480, 1120, 1440].forEach((cx) => {
+        body += `<path d="M${cx - 100} 470 L${cx - 100} 230 Q${cx} 150 ${cx + 100} 230 L${cx + 100} 470Z" fill="#050404"/>`;
+        for (let b = -80; b <= 80; b += 26) body += `<path d="M${cx + b} ${b > -60 && b < 60 ? 196 : 222} L${cx + b} 470" stroke="#2b2724" stroke-width="7"/>`;
+        body += `<path d="M${cx - 100} 300 L${cx + 100} 300" stroke="#2b2724" stroke-width="6"/>`;
+      });
+      // central gate and torches
+      body += `<path d="M680 470 L680 210 Q800 120 920 210 L920 470Z" fill="#080606"/><path d="M700 470 L700 220 Q800 150 900 220 L900 470" fill="none" stroke="${T.accent}" stroke-width="3" opacity=".35"/>`;
+      [620, 980].forEach((tx) => {
+        body += `<path d="M${tx - 8} 300 L${tx + 8} 300 L${tx + 4} 340 L${tx - 4} 340Z" fill="#2b1a0e"/>`;
+        body += `<path d="M${tx} 252 Q${tx + 16} 278 ${tx} 300 Q${tx - 16} 278 ${tx} 252Z" fill="${T.glow}"/><circle cx="${tx}" cy="282" r="80" fill="${T.glow}" opacity=".3" filter="url(#${id}blur2)"/>`;
+      });
+      // hanging chains
+      for (let i = 0; i < 8; i++) {
+        const x = 60 + r() * 1480, len = 60 + r() * 120;
+        body += `<path d="M${x} 0 L${x} ${len}" stroke="#3a332d" stroke-width="4" stroke-dasharray="8 4"/><circle cx="${x}" cy="${len + 8}" r="8" fill="none" stroke="#3a332d" stroke-width="4"/>`;
+      }
+      body += `<rect y="470" width="${W}" height="50" fill="#060505"/>`;
+      body += `<g opacity=".6">${sparks(r, W, 470, 30, T.glow, 220)}</g>`;
+    } else if (motif === "dig") {
+      // an excavation into an ancient titan/dwarven vault: scaffolding, rope lights, carved stone door
+      body += `<ellipse cx="800" cy="470" rx="760" ry="240" fill="url(#${id}glow)" opacity=".55"/>`;
+      body += `<path d="${ridge(r, W, 90, 40, 80, true, H)}" fill="#120c07"/>`;
+      // carved stone door with glowing runes
+      body += `<path d="M600 470 L600 210 L800 130 L1000 210 L1000 470Z" fill="#1a130c" stroke="${T.glow}" stroke-opacity=".2" stroke-width="3"/>`;
+      body += `<path d="M680 470 L680 250 L800 200 L920 250 L920 470Z" fill="#0e0a06"/><path d="M800 210 L800 470" stroke="${T.accent}" stroke-width="3" opacity=".6"/>`;
+      for (let i = 0; i < 6; i++) body += `<rect x="${(706 + (i % 2) * 150).toFixed(0)}" y="${270 + Math.floor(i / 2) * 60}" width="38" height="10" fill="${T.accent}" opacity=".55"/>`;
+      body += `<circle cx="800" cy="200" r="120" fill="${T.accent}" opacity=".18" filter="url(#${id}blur2)"/>`;
+      // scaffolding on both sides
+      [[180, 470], [1300, 470]].forEach(([sx]) => {
+        for (let l = 0; l < 3; l++) body += `<path d="M${sx} ${470 - l * 100} L${sx + 220} ${470 - l * 100}" stroke="#5a3d1e" stroke-width="10"/>`;
+        [0, 110, 220].forEach((o) => { body += `<path d="M${sx + o} 470 L${sx + o} 170" stroke="#4a3218" stroke-width="12"/>`; });
+        body += `<path d="M${sx} 470 L${sx + 220} 270 M${sx} 270 L${sx + 220} 170" stroke="#4a3218" stroke-width="6"/>`;
+      });
+      // rope with lanterns
+      body += `<path d="M0 150 Q400 230 800 120 Q1200 230 1600 150" stroke="#2a1a0c" stroke-width="3" fill="none"/>`;
+      [140, 380, 620, 980, 1220, 1460].forEach((lx) => {
+        const ly = lx < 800 ? 150 + Math.sin(lx / 800 * Math.PI) * 60 : 150 + Math.sin((lx - 800) / 800 * Math.PI) * 60;
+        body += `<circle cx="${lx}" cy="${ly + 14}" r="7" fill="${T.glow}"/><circle cx="${lx}" cy="${ly + 14}" r="40" fill="${T.glow}" opacity=".3" filter="url(#${id}blur2)"/>`;
+      });
+      // rubble, cart and crates
+      body += `<path d="${ridge(r, W, 478, 24, 40, false, H)}" fill="#0a0704"/>`;
+      body += `<path d="M1060 470 L1080 430 L1180 430 L1200 470Z" fill="#1e140a"/><circle cx="1100" cy="474" r="12" fill="#120c06"/><circle cx="1170" cy="474" r="12" fill="#120c06"/>`;
+      body += `<g opacity=".5">${sparks(r, W, 470, 40, T.glow, 200)}</g>`;
+    } else if (motif === "spires") {
+      // a walled city of violet spires at night, arcane light in the sky
+      body += `<ellipse cx="800" cy="260" rx="700" ry="260" fill="${T.accent}" opacity=".2" filter="url(#${id}blur2)"/>`;
+      for (let i = 0; i < 60; i++) body += `<circle cx="${(r() * W).toFixed(0)}" cy="${(r() * 220).toFixed(0)}" r="${(.6 + r() * 1.6).toFixed(1)}" fill="#fff" opacity="${(.3 + r() * .6).toFixed(2)}"/>`;
+      body += `<path d="M0 520 L0 420 Q300 360 600 390 Q800 340 1000 390 Q1300 360 1600 420 L1600 520Z" fill="#0a0716"/>`;
+      // spires: tall towers with conical violet roofs
+      const spire = (x, w, top) => `<rect x="${x - w / 2}" y="${top}" width="${w}" height="${420 - top}" fill="#0f0b20"/>
+        <path d="M${x - w / 2 - 10} ${top} L${x} ${top - Math.min(w * 2.2, 110)} L${x + w / 2 + 10} ${top}Z" fill="${T.mid}" stroke="${T.glow}" stroke-opacity=".3"/>
+        <rect x="${x - 4}" y="${top + 30}" width="8" height="16" rx="4" fill="${T.glow}" opacity=".7"/>`;
+      body += spire(520, 50, 250) + spire(640, 36, 300) + spire(1080, 44, 270) + spire(960, 34, 320);
+      body += spire(800, 80, 170);
+      // city wall
+      body += `<rect x="380" y="380" width="840" height="50" fill="#0c0919"/>`;
+      for (let c = 380; c < 1220; c += 30) body += `<rect x="${c}" y="366" width="18" height="16" fill="#0c0919"/>`;
+      body += `<g filter="url(#${id}blur2)" opacity=".55"><ellipse cx="800" cy="460" rx="700" ry="60" fill="${T.fog}"/></g>`;
+      body += `<path d="${ridge(r, W, 480, 18, 60, false, H)}" fill="#05040b"/>`;
+      body += `<g opacity=".7">${sparks(r, W, 360, 40, T.glow, 60)}</g>`;
+    } else if (motif === "thorns") {
+      // a quilboar warren under giant brambles
+      body += `<ellipse cx="800" cy="470" rx="780" ry="250" fill="url(#${id}glow)" opacity=".6"/>`;
+      const vine = (y0, amp, w) => {
+        let d = `M-40 ${y0}`;
+        for (let x = 0; x <= W + 160; x += 160) d += ` Q${x + 80} ${y0 + (r() - .5) * amp * 2} ${x + 160} ${y0 + (r() - .5) * amp}`;
+        let thorns = "";
+        for (let i = 0; i < 40; i++) {
+          const x = r() * W, y = y0 + (r() - .5) * amp, up = r() > .5 ? -1 : 1;
+          thorns += `M${x - 7} ${y} L${x} ${y + up * (18 + r() * 16)} L${x + 7} ${y}Z `;
+        }
+        return `<path d="${d}" stroke="#070402" stroke-width="${w}" fill="none" stroke-linecap="round"/><path d="${d}" stroke="${T.accent}" stroke-width="2" fill="none" opacity=".25" transform="translate(0 ${-w / 2 + 2})"/><path d="${thorns}" fill="#070402"/>`;
+      };
+      body += vine(90, 60, 40) + vine(180, 80, 26);
+      // huts / burrows
+      [300, 760, 1240].forEach((hx) => {
+        body += `<path d="M${hx - 130} 450 Q${hx} 250 ${hx + 130} 450Z" fill="#0a0603"/><path d="M${hx - 40} 450 Q${hx} 380 ${hx + 40} 450Z" fill="${T.glow}" opacity=".35"/>`;
+        for (let t = 0; t < 7; t++) body += `<path d="M${hx - 110 + t * 36} ${400 - Math.sin(t / 6 * Math.PI) * 120} l${(r() - .5) * 20} -36" stroke="#0a0603" stroke-width="5" stroke-linecap="round"/>`;
+      });
+      body += vine(440, 40, 34);
+      body += `<path d="${ridge(r, W, 486, 20, 50, false, H)}" fill="#0b0603"/>`;
+      body += `<g opacity=".55">${sparks(r, W, 460, 35, T.glow, 200)}</g>`;
+    } else if (motif === "gears") {
+      // a gnomish machine hall: giant cogs, pipes, steam, warning lights
+      body += `<ellipse cx="800" cy="460" rx="780" ry="250" fill="url(#${id}glow)" opacity=".5"/>`;
+      const gear = (cx, cy, rad, teeth, op) => {
+        let d = "";
+        for (let i = 0; i < teeth * 2; i++) {
+          const a = i / (teeth * 2) * Math.PI * 2, rr = i % 2 ? rad : rad * 1.16;
+          const a2 = (i + 1) / (teeth * 2) * Math.PI * 2;
+          d += `${i ? "L" : "M"}${(cx + Math.cos(a) * rr).toFixed(1)} ${(cy + Math.sin(a) * rr).toFixed(1)} L${(cx + Math.cos(a2) * rr).toFixed(1)} ${(cy + Math.sin(a2) * rr).toFixed(1)} `;
+        }
+        return `<path d="${d}Z" fill="#0b1013" stroke="${T.accent}" stroke-opacity=".3" stroke-width="2" opacity="${op}"/><circle cx="${cx}" cy="${cy}" r="${rad * .55}" fill="${T.deep}" opacity="${op}"/><circle cx="${cx}" cy="${cy}" r="${rad * .18}" fill="#2a343c" opacity="${op}"/>`;
+      };
+      body += gear(260, 200, 150, 14, .9) + gear(470, 360, 90, 10, .9) + gear(1300, 170, 170, 16, .9) + gear(1080, 360, 80, 9, .9) + gear(820, 120, 60, 8, .7);
+      // pipes
+      body += `<path d="M0 300 L380 300 Q420 300 420 340 L420 520 M1600 260 L1220 260 Q1180 260 1180 300 L1180 520 M600 0 L600 180 Q600 220 640 220 L980 220 Q1020 220 1020 180 L1020 0" stroke="#1f282f" stroke-width="30" fill="none"/>`;
+      body += `<path d="M0 300 L380 300 M1600 260 L1220 260 M640 220 L980 220" stroke="${T.accent}" stroke-width="2" opacity=".35"/>`;
+      // walkway and warning lights
+      body += `<rect y="440" width="${W}" height="18" fill="#1a2128"/>`;
+      for (let x = 20; x < W; x += 60) body += `<path d="M${x} 458 L${x + 10} 520" stroke="#1a2128" stroke-width="6"/>`;
+      [140, 700, 1460].forEach((lx) => { body += `<circle cx="${lx}" cy="430" r="7" fill="${T.accent}"/><circle cx="${lx}" cy="430" r="40" fill="${T.accent}" opacity=".35" filter="url(#${id}blur2)"/>`; });
+      // steam
+      body += `<g filter="url(#${id}blur2)" opacity=".45"><ellipse cx="420" cy="300" rx="120" ry="40" fill="${T.fog}"/><ellipse cx="1180" cy="250" rx="140" ry="44" fill="${T.fog}"/><ellipse cx="800" cy="480" rx="700" ry="50" fill="${T.fog}"/></g>`;
+      body += `<g opacity=".6">${sparks(r, W, 440, 30, T.glow, 160)}</g>`;
+    } else if (motif === "cathedral") {
+      // inside a crusader cathedral: ribbed vaults, a rose window, banners and candlelight
+      body += `<ellipse cx="800" cy="330" rx="520" ry="300" fill="url(#${id}glow)" opacity=".5"/>`;
+      // rose window
+      body += `<circle cx="800" cy="170" r="110" fill="${T.glow}" opacity=".22" filter="url(#${id}blur2)"/><circle cx="800" cy="170" r="84" fill="#120607" stroke="${T.glow}" stroke-opacity=".55" stroke-width="4"/>`;
+      for (let i = 0; i < 12; i++) {
+        const a = i / 12 * Math.PI * 2;
+        body += `<path d="M800 170 L${(800 + Math.cos(a) * 80).toFixed(1)} ${(170 + Math.sin(a) * 80).toFixed(1)}" stroke="${T.glow}" stroke-opacity=".45" stroke-width="3"/>`;
+        body += `<circle cx="${(800 + Math.cos(a + .26) * 56).toFixed(1)}" cy="${(170 + Math.sin(a + .26) * 56).toFixed(1)}" r="14" fill="${i % 2 ? T.accent : T.glow}" opacity=".45"/>`;
+      }
+      body += `<circle cx="800" cy="170" r="22" fill="${T.accent}" opacity=".7"/>`;
+      // gothic arches and pillars, receding on both sides
+      [[90, 1], [330, .82], [520, .66]].forEach(([x, s]) => {
+        [x, W - x].forEach((cx) => {
+          const w = 150 * s, top = 470 - 400 * s;
+          body += `<path d="M${cx - w} 520 L${cx - w} ${top + 120 * s} Q${cx - w} ${top} ${cx} ${top - 40 * s} Q${cx + w} ${top} ${cx + w} ${top + 120 * s} L${cx + w} 520" fill="none" stroke="#14080a" stroke-width="${30 * s}"/>`;
+          body += `<rect x="${cx - 18 * s}" y="${top + 60 * s}" width="${36 * s}" height="${520 - top}" fill="#14080a"/>`;
+          // hanging crusader banner
+          body += `<path d="M${cx - 26 * s} ${top + 90 * s} L${cx + 26 * s} ${top + 90 * s} L${cx + 26 * s} ${top + 230 * s} L${cx} ${top + 200 * s} L${cx - 26 * s} ${top + 230 * s}Z" fill="${T.accent}" opacity=".85"/>`;
+          body += `<circle cx="${cx}" cy="${top + 140 * s}" r="${9 * s}" fill="none" stroke="${T.glow}" stroke-width="${3 * s}" opacity=".8"/>`;
+        });
+      });
+      // altar and candles
+      body += `<path d="M680 470 L700 420 L900 420 L920 470Z" fill="#160a0b"/><rect x="760" y="380" width="80" height="40" fill="#1c0d0e"/>`;
+      for (let i = 0; i < 14; i++) {
+        const cx = 520 + i * 40 + (r() - .5) * 10, h = 14 + r() * 20;
+        body += `<rect x="${cx - 3}" y="${470 - h}" width="6" height="${h}" fill="#d8cbb0" opacity=".7"/><circle cx="${cx}" cy="${466 - h}" r="3" fill="${T.glow}"/><circle cx="${cx}" cy="${466 - h}" r="14" fill="${T.glow}" opacity=".25" filter="url(#${id}blur)"/>`;
+      }
+      body += `<rect y="470" width="${W}" height="50" fill="#0b0405"/><path d="M640 520 L760 470 L840 470 L960 520Z" fill="${T.accent}" opacity=".35"/>`;
+      body += `<g opacity=".5">${sparks(r, W, 460, 30, T.glow, 120)}</g>`;
+    } else if (motif === "fort") {
+      // a hilltop timber fortress at dusk: palisades, rope bridges, forge smoke and ritual light
+      body += `<ellipse cx="800" cy="330" rx="900" ry="200" fill="${T.accent}" opacity=".28" filter="url(#${id}blur2)"/><ellipse cx="800" cy="300" rx="600" ry="90" fill="${T.glow}" opacity=".18" filter="url(#${id}blur2)"/>`;
+      body += `<path d="M0 520 L0 420 Q240 360 420 380 Q620 250 800 230 Q1000 250 1180 380 Q1380 350 1600 410 L1600 520Z" fill="#0d0b06"/>`;
+      // ritual glow on the summit
+      body += `<circle cx="1000" cy="200" r="120" fill="#a070ff" opacity=".22" filter="url(#${id}blur2)"/><path d="M990 230 L1000 150 L1010 230Z" fill="#c9a8ff" opacity=".5" filter="url(#${id}blur)"/>`;
+      // palisade rings
+      const stakes = (x0, x1, base, h) => { let d = ""; for (let x = x0; x < x1; x += 14) { const hh = h * (.8 + r() * .35); d += `M${x} ${base} L${x} ${base - hh} L${x + 6} ${base - hh - 10} L${x + 12} ${base - hh} L${x + 12} ${base}Z `; } return `<path d="${d}" fill="#1a130a"/>`; };
+      body += stakes(470, 1130, 330, 60) + stakes(600, 1000, 250, 46);
+      // huts with crude roofs and lit doors
+      [[560, 330, 90], [720, 250, 80], [880, 250, 70], [1060, 330, 100]].forEach(([hx, base, w]) => {
+        body += `<rect x="${hx - w / 2}" y="${base - w * .7}" width="${w}" height="${w * .7}" fill="#120d07"/><path d="M${hx - w / 2 - 14} ${base - w * .7} L${hx} ${base - w * 1.25} L${hx + w / 2 + 14} ${base - w * .7}Z" fill="#20170c"/>`;
+        body += `<rect x="${hx - 9}" y="${base - 26}" width="18" height="26" fill="${T.glow}" opacity=".55"/>`;
+      });
+      // rope bridges between towers on the flanks
+      [[160, 300], [1440, 300]].forEach(([tx, top]) => {
+        body += `<rect x="${tx - 28}" y="${top}" width="56" height="${420 - top}" fill="#130e07"/><path d="M${tx - 40} ${top} L${tx} ${top - 50} L${tx + 40} ${top}Z" fill="#20170c"/>`;
+      });
+      body += `<path d="M188 330 Q320 380 470 320 M1130 320 Q1280 380 1412 330" stroke="#5a3e1c" stroke-width="5" fill="none"/>`;
+      body += `<path d="M188 340 Q320 390 470 330 M1130 330 Q1280 390 1412 340" stroke="#5a3e1c" stroke-width="2" fill="none" stroke-dasharray="4 10"/>`;
+      // forge smoke
+      body += `<g filter="url(#${id}blur2)" opacity=".5"><ellipse cx="560" cy="170" rx="80" ry="140" fill="${T.fog}"/><ellipse cx="620" cy="60" rx="140" ry="60" fill="${T.fog}"/></g>`;
+      body += `<path d="${ridge(r, W, 486, 22, 60, false, H)}" fill="#060503"/>`;
+      body += `<g opacity=".6">${sparks(r, W, 470, 40, T.glow, 160)}</g>`;
+    } else if (motif === "spire") {
+      // a volcanic mountain fortress: jagged spire, orc banners, chains, a dragon circling the summit
+      body += `<ellipse cx="800" cy="520" rx="900" ry="260" fill="url(#${id}glow)" opacity=".8"/>`;
+      body += `<g filter="url(#${id}blur2)" opacity=".6"><ellipse cx="560" cy="120" rx="260" ry="60" fill="${T.fog}"/><ellipse cx="1060" cy="90" rx="300" ry="50" fill="${T.fog}"/></g>`;
+      // mountain and spire silhouette
+      body += `<path d="M0 520 L0 430 L180 330 L300 360 L420 250 L520 280 L640 120 L700 150 L760 40 L820 140 L880 110 L980 260 L1100 230 L1220 340 L1380 300 L1600 420 L1600 520Z" fill="#100604"/>`;
+      body += `<path d="M640 120 L700 150 L760 40 L820 140 L880 110 L860 200 L800 170 L740 210 L680 190Z" fill="#1c0a06"/>`;
+      // fortress walls cut into the rock, with lit windows
+      body += `<path d="M560 330 L560 270 L600 270 L600 250 L640 250 L640 270 L960 270 L960 250 L1000 250 L1000 270 L1040 270 L1040 330Z" fill="#170805"/>`;
+      for (let i = 0; i < 9; i++) body += `<rect x="${590 + i * 50}" y="290" width="10" height="18" fill="${T.glow}" opacity="${(.4 + r() * .5).toFixed(2)}"/>`;
+      body += `<rect x="740" y="190" width="10" height="16" fill="${T.glow}" opacity=".7"/><rect x="790" y="160" width="10" height="16" fill="${T.glow}" opacity=".6"/>`;
+      // hanging banners
+      [610, 700, 900, 990].forEach((bx) => { body += `<path d="M${bx} 270 L${bx + 24} 270 L${bx + 24} 340 L${bx + 12} 326 L${bx} 340Z" fill="${T.accent}" opacity=".85"/>`; });
+      // great chains
+      body += `<path d="M300 360 Q440 420 560 330 M1040 330 Q1160 420 1300 330" stroke="#2a120a" stroke-width="6" stroke-dasharray="10 5" fill="none"/>`;
+      // dragon silhouette
+      body += `<g transform="translate(1180 120) scale(1.1)" fill="#0b0403">
+        <path d="M0 0 Q30 -10 60 0 L90 -4 Q70 6 60 10 Q30 16 0 8 Q-20 6 -36 12 Q-22 2 0 0Z"/>
+        <path d="M20 2 Q-20 -60 -80 -70 Q-40 -40 -30 -20 Q-60 -30 -90 -24 Q-50 -10 10 6Z"/>
+        <path d="M34 2 Q60 -50 120 -64 Q90 -36 84 -18 Q110 -24 136 -14 Q96 0 40 8Z"/>
+      </g>`;
+      // lava glow in the cracks below
+      body += `<path d="M0 470 C 300 450, 520 490, 800 466 S 1300 450, 1600 474 L1600 520 L0 520Z" fill="${T.accent}" opacity=".55"/>`;
+      body += `<path d="${ridge(r, W, 486, 22, 50, false, H)}" fill="#080302"/>`;
+      body += `<g opacity=".7">${sparks(r, W, 480, 60, T.glow, 160)}</g>`;
+    } else if (motif === "crater") {
+      // a hazy jungle crater: titan pillar ringed by four coloured crystals, waterfalls, giant ferns
+      body += `<ellipse cx="800" cy="200" rx="760" ry="220" fill="${T.glow}" opacity=".16" filter="url(#${id}blur2)"/>`;
+      body += `<path d="M0 300 Q200 170 420 210 Q600 150 800 190 Q1020 140 1200 210 Q1420 170 1600 280 L1600 520 L0 520Z" fill="${T.mid}" opacity=".8"/>`;
+      // waterfalls off the crater rim
+      [[300, 210], [1260, 215]].forEach(([wx, wy]) => {
+        body += `<path d="M${wx - 14} ${wy} L${wx + 14} ${wy} L${wx + 22} 420 L${wx - 22} 420Z" fill="${T.glow}" opacity=".35"/><path d="M${wx - 4} ${wy} L${wx + 4} ${wy} L${wx + 6} 420 L${wx - 6} 420Z" fill="#fff" opacity=".35"/>`;
+        body += `<ellipse cx="${wx}" cy="424" rx="70" ry="14" fill="#fff" opacity=".2" filter="url(#${id}blur)"/>`;
+      });
+      // the pillar on a terraced base
+      body += `<path d="M560 430 L600 400 L1000 400 L1040 430Z M620 400 L650 380 L950 380 L980 400Z" fill="#1a2420"/>`;
+      body += `<path d="M760 380 L770 120 L800 96 L830 120 L840 380Z" fill="#26302c" stroke="${T.accent}" stroke-opacity=".35" stroke-width="2"/>`;
+      body += `<path d="M786 140 L814 140 M784 200 L816 200 M782 260 L818 260 M780 320 L820 320" stroke="${T.accent}" stroke-width="3" opacity=".6"/>`;
+      body += `<circle cx="800" cy="110" r="60" fill="${T.accent}" opacity=".3" filter="url(#${id}blur2)"/>`;
+      // four crystals
+      [["#ff5a4a", 660], ["#4aa0ff", 720], ["#5ae070", 880], ["#ffd24a", 940]].forEach(([c, cx]) => {
+        body += `<path d="M${cx} 380 L${cx - 14} 340 L${cx} 300 L${cx + 14} 340Z" fill="${c}" opacity=".9"/><circle cx="${cx}" cy="340" r="36" fill="${c}" opacity=".35" filter="url(#${id}blur2)"/>`;
+      });
+      // tar pool and ferns in front
+      body += `<ellipse cx="1120" cy="470" rx="140" ry="18" fill="#050505" opacity=".85"/><ellipse cx="1100" cy="466" rx="60" ry="5" fill="#fff" opacity=".12"/>`;
+      for (let i = 0; i < 18; i++) {
+        const fx = r() * W, fh = 60 + r() * 110, lean = (r() - .5) * 80;
+        body += `<path d="M${fx} 520 Q${fx + lean * .3} ${520 - fh * .6} ${fx + lean} ${520 - fh}" stroke="#0a1a0e" stroke-width="5" fill="none"/>`;
+        for (let k = 1; k < 6; k++) { const t = k / 6, px = fx + lean * t * t, py = 520 - fh * t; body += `<path d="M${px} ${py} q${-26} ${-6} ${-40} ${10} M${px} ${py} q${26} ${-6} ${40} ${10}" stroke="#0a1a0e" stroke-width="4" fill="none"/>`; }
+      }
+      body += `<path d="${ridge(r, W, 494, 16, 50, false, H)}" fill="#050a06"/>`;
+      body += `<g opacity=".5">${sparks(r, W, 460, 30, T.glow, 150)}</g>`;
+    } else if (motif === "desert") {
+      // a sandstone troll city in the desert under a hot sun: walls, a stepped pyramid, dunes and heat haze
+      body += `<circle cx="1220" cy="120" r="70" fill="${T.glow}" opacity=".9"/><circle cx="1220" cy="120" r="200" fill="${T.glow}" opacity=".22" filter="url(#${id}blur2)"/>`;
+      body += `<path d="M0 360 Q300 330 600 350 T1200 345 T1600 355 L1600 520 L0 520Z" fill="${T.mid}" opacity=".7"/>`;
+      // pyramid with stairs and a shrine on top
+      const steps = 7, base = 420, w0 = 560, sh = 34;
+      for (let i = 0; i < steps; i++) {
+        const ww = w0 * (1 - i / (steps + 1));
+        body += `<rect x="${800 - ww / 2}" y="${base - (i + 1) * sh}" width="${ww}" height="${sh + 1}" fill="#3a2410"/><rect x="${800 - ww / 2}" y="${base - (i + 1) * sh}" width="${ww}" height="4" fill="${T.accent}" opacity=".35"/>`;
+      }
+      body += `<path d="M770 ${base} L780 ${base - steps * sh} L820 ${base - steps * sh} L830 ${base}Z" fill="#2a190b"/>`;
+      body += `<rect x="750" y="${base - steps * sh - 50}" width="100" height="50" fill="#3a2410"/><path d="M740 ${base - steps * sh - 50} L800 ${base - steps * sh - 90} L860 ${base - steps * sh - 50}Z" fill="#2a190b"/><rect x="790" y="${base - steps * sh - 36}" width="20" height="36" fill="${T.glow}" opacity=".6"/>`;
+      // city walls with towers
+      [[60, 520], [1080, 1540]].forEach(([x0, x1]) => {
+        body += `<rect x="${x0}" y="360" width="${x1 - x0}" height="70" fill="#2e1c0c"/>`;
+        for (let c = x0; c < x1; c += 34) body += `<path d="M${c} 360 L${c + 12} 340 L${c + 24} 360Z" fill="#2e1c0c"/>`;
+        [x0 + 40, x1 - 40].forEach((tx) => { body += `<rect x="${tx - 26}" y="300" width="52" height="130" fill="#26170a"/><path d="M${tx - 34} 300 L${tx} 260 L${tx + 34} 300Z" fill="#26170a"/>`; });
+      });
+      // dunes in front
+      body += `<path d="M0 460 Q260 410 520 450 Q800 490 1080 440 Q1340 400 1600 450 L1600 520 L0 520Z" fill="#2a1a0a"/>`;
+      body += `<path d="M0 490 Q320 460 640 486 Q960 510 1280 476 Q1460 466 1600 480 L1600 520 L0 520Z" fill="#1a1006"/>`;
+      body += `<g filter="url(#${id}blur2)" opacity=".35"><ellipse cx="800" cy="440" rx="800" ry="40" fill="${T.fog}"/></g>`;
+      body += `<g opacity=".6">${sparks(r, W, 470, 40, T.glow, 280)}</g>`;
+    } else if (motif === "ziggurat") {
+      // half-sunken troll ziggurats under a storm, a sea serpent rising from the surf
+      body += `<g filter="url(#${id}blur2)" opacity=".8">${Array.from({ length: 7 }, (_, i) => `<ellipse cx="${(i * 260 + r() * 80).toFixed(0)}" cy="${(60 + r() * 80).toFixed(0)}" rx="${(220 + r() * 120).toFixed(0)}" ry="${(50 + r() * 30).toFixed(0)}" fill="${T.mid}"/>`).join("")}</g>`;
+      body += `<path d="M1180 0 L1150 90 L1190 96 L1140 210 L1170 214 L1120 300" stroke="${T.glow}" stroke-width="4" fill="none" stroke-linejoin="bevel"/><path d="M1180 0 L1150 90 L1190 96 L1140 210 L1170 214 L1120 300" stroke="${T.glow}" stroke-width="18" fill="none" opacity=".25" filter="url(#${id}blur)"/>`;
+      const zig = (cx, base, w, steps, sh) => {
+        let s = "";
+        for (let i = 0; i < steps; i++) {
+          const ww = w * (1 - i / (steps + 1)), y = base - (i + 1) * sh;
+          s += `<rect x="${cx - ww / 2}" y="${y}" width="${ww}" height="${sh + 1}" fill="#071210"/><rect x="${cx - ww / 2}" y="${y}" width="${ww}" height="3" fill="${T.accent}" opacity=".18"/>`;
+        }
+        const tw = w * (1 - steps / (steps + 1)) * .6, ty = base - steps * sh;
+        s += `<rect x="${cx - tw / 2}" y="${ty - sh * 1.4}" width="${tw}" height="${sh * 1.4}" fill="#071210"/><rect x="${cx - 8}" y="${ty - sh}" width="16" height="${sh * .8}" fill="${T.glow}" opacity=".5"/>`;
+        s += `<path d="M${cx - 10} ${base - sh * .2} L${cx - 10} ${ty} M${cx + 10} ${base - sh * .2} L${cx + 10} ${ty}" stroke="#0c1c19" stroke-width="5"/>`;
+        return s;
+      };
+      body += zig(360, 430, 420, 6, 34) + zig(820, 440, 300, 5, 30) + zig(1380, 430, 260, 4, 30);
+      // serpent coils and head
+      body += `<path d="M960 450 Q1000 300 1080 330 Q1150 360 1120 250 Q1100 170 1030 190" stroke="#08201b" stroke-width="44" fill="none" stroke-linecap="round"/>`;
+      body += `<path d="M1030 190 Q990 170 1000 140 L1060 168 Q1050 200 1030 190Z" fill="#08201b"/><circle cx="1020" cy="170" r="5" fill="${T.glow}"/>`;
+      body += `<path d="M1000 300 Q1080 330 1110 260" stroke="${T.accent}" stroke-width="3" fill="none" opacity=".35"/>`;
+      // sea and surf
+      body += `<path d="M0 430 C 200 418, 400 444, 600 430 S 1000 418, 1200 432 S 1500 424, 1600 430 L1600 520 L0 520Z" fill="#06221f"/>`;
+      body += `<path d="M0 430 C 200 418, 400 444, 600 430 S 1000 418, 1200 432 S 1500 424, 1600 430" stroke="${T.accent}" stroke-width="3" fill="none" opacity=".55"/>`;
+      for (let i = 0; i < 30; i++) { const x = r() * W, y = 440 + r() * 70; body += `<path d="M${x} ${y} q20 -10 40 0" stroke="${T.glow}" stroke-width="2" fill="none" opacity="${(.15 + r() * .35).toFixed(2)}"/>`; }
+      body += `<g opacity=".55">${Array.from({ length: 90 }, () => { const x = r() * W, y = r() * 420; return `<path d="M${x.toFixed(0)} ${y.toFixed(0)} l-8 26" stroke="${T.glow}" stroke-width="1" opacity=".35"/>`; }).join("")}</g>`;
     } else {
       body += `<ellipse cx="800" cy="500" rx="800" ry="280" fill="url(#${id}glow)"/>`;
     }

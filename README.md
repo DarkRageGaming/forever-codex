@@ -26,7 +26,7 @@ Then open http://localhost:8640. This small local server serves the site without
 | `js/classes.js` | Works out which classes and specs suit each item, and draws the class/spec icons |
 | `js/map.js` | Interactive dungeon map: rooms, tunnels, animated full-clear route, pan and zoom |
 | `js/app.js` | Routing and pages: Overview, Map & Route, Bosses, Loot, Quests |
-| `data/catalog.js` | Guide order, sections (dungeons and raids) and colour themes |
+| `data/catalog.js` | Guide order (by level), sections (dungeons and raids) and colour themes. The header's Dungeons menu groups guides by level from this list |
 | `data/maps.js` | Map layouts shared by both languages: which game map image to use, and where the entrance, bosses, room labels and each route step sit (percent of the image). Dungeons with no game map use a diagram with room boxes, streets and an outline |
 | `data/<id>.js` | One file per dungeon with all its content (English) |
 | `data/fr/<id>.js` | French copy of the same file: identical structure, translated text |
@@ -45,9 +45,9 @@ Then open http://localhost:8640. This small local server serves the site without
 3. Add a layout to `data/maps.js`. WoW Forever map renders live at `https://wow.zamimg.com/images/wow/classicplus/maps/enus/original/<zoneId>.jpg` (the zone id is on the dungeon's Wowhead page). Without one, the map falls back to the `map.areas` diagram from the data file.
 4. Add `{ id, theme, motif }` to the right section in `data/catalog.js`.
 5. Run `python tools/fetch-assets.py` to download the new icons and map, then `python tools/check.py` to check everything.
-   - Themes: `fire`, `stone`, `wild`, `plague`, `defias`, `cursed`. Add more under `themes`.
-   - Motifs: `lava`, `forge`, `cavern`, `ruins`, `cove`, `keep`.
+   - Themes: each guide has its own colour set under `themes` in `data/catalog.js`; add one for a new guide.
+   - Motifs (banner scenes in `js/art.js`): `lava`, `forge`, `cavern`, `ruins`, `cove`, `keep`, `deep`, `prison`, `dig`, `spires`, `thorns`, `gears`, `cathedral`, `fort`, `spire`, `desert`, `ziggurat`, `crater`.
 
 ## Data notes
 
-The content was gathered in November 2026 from WoW Forever community guides (Method, Warcraft Tavern, RankedBoost, Wowhead, warcraft.wiki.gg and others). Each dungeon file lists its `sources`, plus `notes` on where sources disagree. Maps are stylised diagrams built from route descriptions, not traced from in-game maps.
+The content was gathered in November 2026 from WoW Forever community guides (Method, Warcraft Tavern, RankedBoost, Wowhead, warcraft.wiki.gg and others). Each dungeon file lists its `sources`, plus `notes` on where sources disagree. Where Wowhead has a render of the dungeon, the map uses it, with pins placed from guide descriptions and published map markers; each map's note says how sure the pins are. Dungeons with no render (most of the new Forever ones, Deadmines, Blackrock Spire and some wings) use a diagram laid out like the real dungeon.
