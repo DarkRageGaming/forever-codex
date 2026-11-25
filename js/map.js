@@ -284,7 +284,9 @@
     const byId = Object.fromEntries(areas.map((a) => [a.id, a]));
     let view = { x: 0, y: 0, k: 1 };
     const apply = () => vp.setAttribute("transform", `translate(${view.x} ${view.y}) scale(${view.k})`);
-    const toSvg = (cx, cy) => { const r = el.getBoundingClientRect(); return [(cx - r.left) / r.width * W, (cy - r.top) / r.height * H]; };
+    // screen -> viewBox units; the CTM also covers letterboxing when the svg box is not the map's shape (full screen)
+    const toSvg = (cx, cy) => { const m = el.getScreenCTM(); if (!m) return [W / 2, H / 2]; const p = el.createSVGPoint(); p.x = cx; p.y = cy; const u = p.matrixTransform(m.inverse()); return [u.x, u.y]; };
+    const unitsPerPx = () => { const m = el.getScreenCTM(); return m && m.a ? 1 / m.a : W / (el.getBoundingClientRect().width || W); };
     const bound = () => { view.x = clamp(view.x, W - W * view.k, 0); view.y = clamp(view.y, H - H * view.k, 0); };
     function zoomAt(px, py, f) {
       const k = clamp(view.k * f, 1, 4), ff = k / view.k;
@@ -295,7 +297,8 @@
     const pointers = new Map(); let drag = null, pinch = null;
     el.addEventListener("pointerdown", (e) => {
       if (e.target.closest(".step-dot,.boss-pin")) return;
-      pointers.set(e.pointerId, [e.clientX, e.clientY]); el.setPointerCapture(e.pointerId);
+      pointers.set(e.pointerId, [e.clientX, e.clientY]);
+      try { el.setPointerCapture(e.pointerId); } catch (_) { /* pointer already gone */ }
       if (pointers.size === 2) { const [a, b] = [...pointers.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), k: view.k }; drag = null; }
       else drag = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y };
     });
@@ -307,7 +310,7 @@
         const [px, py] = toSvg((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); zoomAt(px, py, (pinch.k * dd / pinch.d) / view.k); return;
       }
       if (!drag) return;
-      const r = el.getBoundingClientRect(); const dx = (e.clientX - drag.x) / r.width * W, dy = (e.clientY - drag.y) / r.height * H;
+      const u = unitsPerPx(), dx = (e.clientX - drag.x) * u, dy = (e.clientY - drag.y) * u;
       if (Math.abs(dx) + Math.abs(dy) > 3) el.classList.add("dragging");
       view.x = drag.vx + dx; view.y = drag.vy + dy; bound(); apply();
     });

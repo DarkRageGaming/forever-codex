@@ -24,7 +24,7 @@ Then open http://localhost:8640. This small local server serves the site without
 | `js/i18n.js` | English/French interface text and the language switch (remembered per browser; `?lang=fr` also works) |
 | `js/art.js` | Real game icons from Blizzard's icon server, drawn over original SVG art used as an offline fallback; banners and boss portraits |
 | `js/classes.js` | Works out which classes and specs suit each item, and draws the class/spec icons |
-| `js/map.js` | Interactive dungeon map: rooms, tunnels, animated full-clear route, pan and zoom |
+| `js/map.js` | Interactive dungeon map: rooms, tunnels, animated full-clear route, pan, zoom and full screen |
 | `js/app.js` | Routing and pages: Overview, Map & Route, Bosses, Loot, Quests |
 | `data/catalog.js` | Guide order (by level), sections (dungeons and raids) and colour themes. The header's Dungeons menu groups guides by level from this list |
 | `data/maps.js` | Map layouts shared by both languages: which game map image to use, and where the entrance, bosses, room labels and each route step sit (percent of the image). Dungeons with no game map use a diagram with room boxes, streets and an outline |

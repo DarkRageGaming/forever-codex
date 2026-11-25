@@ -36,7 +36,7 @@
 
       "map.walk": "Walk the route", "map.stop": "Stop", "map.reset": "Reset view",
       "map.layer.route": "Route", "map.layer.bosses": "Bosses", "map.layer.labels": "Labels",
-      "map.zoomIn": "Zoom in", "map.zoomOut": "Zoom out",
+      "map.zoomIn": "Zoom in", "map.zoomOut": "Zoom out", "map.full": "Full screen", "map.exitFull": "Exit full screen",
       "map.lg.entrance": "Entrance", "map.lg.boss": "Boss", "map.lg.optional": "Optional boss", "map.lg.rare": "Rare spawn",
       "map.lg.route": "Full-clear route", "map.lg.danger": "High danger",
       "map.disclaimer": "Stylised layout diagram, not to scale. Scroll or pinch to zoom, drag to pan.",
@@ -107,7 +107,7 @@
 
       "map.walk": "Suivre le parcours", "map.stop": "Arrêter", "map.reset": "Réinitialiser",
       "map.layer.route": "Parcours", "map.layer.bosses": "Boss", "map.layer.labels": "Noms",
-      "map.zoomIn": "Zoom avant", "map.zoomOut": "Zoom arrière",
+      "map.zoomIn": "Zoom avant", "map.zoomOut": "Zoom arrière", "map.full": "Plein écran", "map.exitFull": "Quitter le plein écran",
       "map.lg.entrance": "Entrée", "map.lg.boss": "Boss", "map.lg.optional": "Boss facultatif", "map.lg.rare": "Rare",
       "map.lg.route": "Parcours complet", "map.lg.danger": "Danger élevé",
       "map.disclaimer": "Schéma stylisé, pas à l'échelle. Molette ou pincement pour zoomer, glisser pour déplacer.",

@@ -232,6 +232,8 @@
   ];
 
   let mapApi = null;
+  let exitMapFull = () => {};   // set by the map tab while it is full screen
+  document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) exitMapFull(); });
   function dungeon(id, tab, sub) {
     const d = data(id);
     if (!d) return notFound();
@@ -326,9 +328,12 @@
           <button class="btn ghost" aria-pressed="true" data-layer="route">${t("map.layer.route")}</button>
           <button class="btn ghost" aria-pressed="true" data-layer="bosses">${t("map.layer.bosses")}</button>
           <button class="btn ghost" aria-pressed="true" data-layer="labels">${t("map.layer.labels")}</button>
+          <button class="btn ghost full-btn" id="fullMap" aria-pressed="false" title="${t("map.full")}">${UI.expand}<span>${t("map.full")}</span></button>
         </div>
-        <div class="map-canvas" id="mapCanvas"></div>
-        <div class="map-zoom"><button id="zIn" aria-label="${t("map.zoomIn")}">+</button><button id="zOut" aria-label="${t("map.zoomOut")}">−</button></div>
+        <div class="map-stage">
+          <div class="map-canvas" id="mapCanvas"></div>
+          <div class="map-zoom"><button id="zIn" aria-label="${t("map.zoomIn")}">+</button><button id="zOut" aria-label="${t("map.zoomOut")}">−</button></div>
+        </div>
         <div class="map-legend">
           <span><i style="background:#7fc0ff"></i>${t("map.lg.entrance")}</span>
           <span><i style="background:#ff5a3a"></i>${t("map.lg.boss")}</span>
@@ -396,6 +401,24 @@
       const on = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", on);
       mapApi.toggle(b.dataset.layer, on); if (b.dataset.layer === "bosses") mapApi.toggle("rares", on);
     }));
+    // full screen: the map and route list cover the window; the browser's own full screen is used when allowed
+    const layout = el.querySelector(".map-layout"), fullBtn = document.getElementById("fullMap");
+    let viaApi = false;
+    function setFull(on) {
+      if (on === layout.classList.contains("is-full")) return;
+      layout.classList.toggle("is-full", on);
+      document.documentElement.classList.toggle("map-full", on);
+      const label = t(on ? "map.exitFull" : "map.full");
+      fullBtn.setAttribute("aria-pressed", on); fullBtn.title = label;
+      fullBtn.innerHTML = `${on ? UI.shrink : UI.expand}<span>${label}</span>`;
+      const de = document.documentElement;
+      if (on && de.requestFullscreen && !document.fullscreenElement) de.requestFullscreen().then(() => { viaApi = true; }, () => {});
+      if (!on && viaApi && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      if (!on) viaApi = false;
+      exitMapFull = on ? () => setFull(false) : () => {};
+      tooltip.hidden = true;
+    }
+    fullBtn.onclick = () => setFull(!layout.classList.contains("is-full"));
     showRun();
   }
 
@@ -731,7 +754,7 @@
   }
   document.getElementById("navToggle").onclick = (ev) => { ev.stopPropagation(); const o = topnav.classList.toggle("open"); topnav.classList.toggle("menu-open", o); ev.currentTarget.setAttribute("aria-expanded", o); };
   document.addEventListener("click", (ev) => { if (!ev.target.closest("#topnav")) closeMenus(); });
-  document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") closeMenus(); });
+  document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") { closeMenus(); exitMapFull(); } });
 
   function applyStatic() {
     document.title = t("site.title");
@@ -754,6 +777,7 @@
   /* ---------- router ---------- */
   let last = "";
   function render() {
+    exitMapFull();
     tooltip.hidden = true;
     const [path, query] = location.hash.replace(/^#\/?/, "").split("?");
     const parts = path.split("/").filter(Boolean);
