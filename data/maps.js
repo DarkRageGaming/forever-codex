@@ -12,17 +12,17 @@ window.MAP_LAYOUTS = {
     crop: [15, 4, 75, 98],
     accuracy: "Boss spots placed from guide descriptions on the real cave render.",
     entrance: [55.5, 18],
-    bosses: { "oggleflint": [64.5, 67.5], "taragaman-the-hungerer": [35.6, 63.3], "jergosh-the-invoker": [28.2, 88.1], "bazzalan": [36.9, 89.5] },
+    bosses: { "oggleflint": [55.1, 57.6], "taragaman-the-hungerer": [35.6, 63.3], "jergosh-the-invoker": [28.2, 88.1], "bazzalan": [36.9, 89.5] },
     labels: {
-      "entrance": [62, 14], "trogg-junction": [66, 35], "oggleflint-cave": [69, 74], "second-ramp": [47.5, 58],
+      "entrance": [62, 14], "trogg-junction": [66, 35], "oggleflint-cave": [55, 56.3], "second-ramp": [47.5, 58],
       "lava-cavern": [37, 49], "taragaman-platform": [26, 66], "cultist-bridges": [18, 74], "jergosh-chamber": [16, 92],
       "bazzalan-ledge": [42, 93]
     },
     steps: {
       1: { at: [56, 20] },
       2: { at: [58, 36], via: [[60.5, 22], [58.5, 28.5]] },
-      3: { at: [66.1, 68.4], via: [[57.8, 50.4], [60.7, 71.1], [64.6, 71.1]] },
-      4: { at: [52.7, 52.2], via: [[64.9, 72.2], [58.9, 73.8], [53.4, 74.8], [53.2, 60.7]] },
+      3: { at: [54.8, 60], via: [[57.8, 50.4], [60, 72.4], [56.5, 70.5]] },
+      4: { at: [52.7, 52.2], via: [[55.6, 70.3], [60.3, 74.3], [53.4, 74.8], [53.2, 60.7]] },
       5: { at: [41.2, 55.1], via: [[52.7, 40], [46.7, 40.8], [44.7, 46.2], [44.3, 53.3]] },
       6: { at: [35.8, 61], via: [[35.5, 53.9]] },
       7: { at: [27.9, 72.3], via: [[33.4, 62.8], [29, 62.5], [28.4, 68.8]] },
