@@ -579,7 +579,7 @@ select.sel option { background: #15110d; }
 
 /* ---------- loot finder ---------- */
 .finder-hero { padding-bottom: 24px; }
-.hero-cta { margin-top: 22px; display: flex; justify-content: center; }
+.hero-cta { margin-top: 22px; display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
 .topnav .nav-finder { display: inline-flex; align-items: center; gap: 6px; color: var(--gold); }
 .topnav .nav-finder svg { width: 16px; height: 16px; }
 .lvl { display: inline-flex; align-items: center; gap: 6px; font: 13px var(--f-ui); color: var(--text-dim); }
@@ -632,3 +632,69 @@ select.sel:disabled { opacity: .45; cursor: not-allowed; }
 .spec-filter .cbadge { width: 28px; height: 28px; opacity: .4; cursor: pointer; }
 .spec-filter button[aria-pressed="true"] .cbadge { opacity: 1; transform: scale(1.08); box-shadow: 0 0 0 1px #000, 0 0 10px -1px var(--cc); }
 .spec-filter button:hover .cbadge { opacity: .85; }
+
+/* ---------- campfires page ---------- */
+.stack > * { min-width: 0; }   /* lets wide tables scroll inside their panel instead of widening the page */
+.loot-table.static th { cursor: default; }
+.loot-table.static th:hover { color: var(--text-faint); }
+.loot-table td a { color: var(--gold); }
+.loot-table td a:hover { color: var(--gold-hi); }
+.wicon.gi { width: 36px; height: 36px; }
+.wicon.gi.lg { width: 52px; height: 52px; }
+.wicon.gi.sm { width: 26px; height: 26px; border-width: 1px; border-radius: 5px; }
+.wicon.gi.xs { width: 18px; height: 18px; border-width: 1px; border-radius: 4px; }
+.glance-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.glance { padding: 14px 16px; border-radius: 10px; background: rgba(0,0,0,.4); border: 1px solid rgba(232,184,74,.22); display: grid; gap: 2px; }
+.glance .v { font: 700 22px var(--f-display); color: var(--gold-hi); }
+.glance .k { font: 11.5px var(--f-ui); letter-spacing: .12em; text-transform: uppercase; color: var(--text-dim); }
+.glance .n { font-size: 12.5px; color: var(--text-faint); }
+.camp-steps { list-style: none; padding: 0; margin: 18px 0 0; display: grid; gap: 14px; }
+.camp-steps li { display: grid; grid-template-columns: 34px 1fr; gap: 12px; }
+.camp-steps .num { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 700 14px var(--f-display); color: var(--ink); background: radial-gradient(circle at 35% 30%, var(--gold-hi), var(--gold) 55%, var(--gold-lo)); box-shadow: 0 0 10px rgba(255,170,60,.35); }
+.camp-steps h3 { margin: 4px 0 4px; }
+.camp-steps p { margin: 0; color: var(--text-dim); font-size: 14px; }
+.fire-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.fire-list li { display: grid; grid-template-columns: 36px 1fr auto; gap: 12px; align-items: center; padding: 8px 12px; border-radius: 8px; background: rgba(0,0,0,.28); border: 1px solid #251d14; }
+.fire-list h3 { margin: 0; font: 15px var(--f-ui); color: var(--text); }
+.fire-list p { margin: 1px 0 0; font-size: 13px; color: var(--text-dim); }
+.fire-list a { color: var(--gold); }
+.slots { font: 700 22px/1 var(--f-display); color: var(--gold-hi); text-align: center; }
+.slots small { display: block; margin-top: 3px; font: 10px var(--f-ui); letter-spacing: .1em; text-transform: uppercase; color: var(--text-faint); }
+.buffv { color: #8fe070; font-family: var(--f-ui); }
+.buff-table td:first-child a { text-decoration: none; }
+.prof-jump { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.prof-jump button { display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px 4px 4px; border-radius: 999px; background: rgba(0,0,0,.35); border: 1px solid #34281a; color: var(--text-dim); font: 13px var(--f-ui); cursor: pointer; transition: .2s; }
+.prof-jump button:hover, .prof-jump button:focus-visible { color: var(--gold-hi); border-color: rgba(232,184,74,.45); }
+.prof-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 18px; }
+.prof-card { padding: 18px 20px; scroll-margin-top: 90px; }
+.prof-card.flash { animation: profFlash 1.4s ease; }
+@keyframes profFlash { 0%, 40% { box-shadow: 0 0 0 2px var(--gold), 0 0 28px rgba(232,184,74,.45); } 100% { box-shadow: none; } }
+.prof-card header { display: flex; gap: 14px; align-items: center; margin-bottom: 10px; }
+.prof-card h3 { margin: 0; font-size: 19px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.prof-buff { font-size: 14px; color: #8fe070; margin-top: 3px; font-family: var(--f-ui); }
+.prof-buff b { font-weight: 400; }
+.clash { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: var(--text-dim); padding: 8px 10px; border-radius: 8px; background: rgba(0,0,0,.28); border: 1px solid #2c2216; margin-bottom: 12px; }
+.clash b { color: var(--text); font-weight: 600; }
+.tiers { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.tiers li { display: grid; grid-template-columns: 44px 1fr; gap: 12px; }
+.tiers h4 { margin: 2px 0 3px; font: 15px var(--f-ui); color: var(--gold-hi); }
+.tiers p { margin: 0 0 3px; font-size: 13.5px; color: var(--text-dim); }
+.tiers .mats { font-size: 12.5px; color: var(--text-faint); }
+.tiers .mats span { color: var(--text-dim); }
+.tiers .learn { display: flex; gap: 6px; align-items: center; font-size: 12.5px; }
+.tiers .learn a { color: var(--gold); }
+.tier-badge { height: 44px; border-radius: 8px; display: grid; place-items: center; font: 700 15px var(--f-display); border: 1px solid; background: rgba(0,0,0,.4); }
+.tier-badge.t1 { color: #c9c1ad; border-color: #4a4032; }
+.tier-badge.t2 { color: #5ad16a; border-color: #2f6b36; }
+.tier-badge.t3 { color: #4aa3ff; border-color: #24507e; }
+.perk-list { display: grid; gap: 12px; }
+.perk h3 { margin: 0 0 4px; }
+.perk p { margin: 0; color: var(--text-dim); font-size: 14px; }
+.statue-list { margin: 0; padding-left: 22px; display: grid; gap: 8px; }
+.statue-list li span { color: var(--text); }
+.statue-list li b { display: block; font-weight: 400; color: var(--gold); font-size: 13.5px; }
+@media (max-width: 560px) {
+  .prof-card { padding: 14px; }
+  .tiers li { grid-template-columns: 38px 1fr; gap: 10px; }
+  .tier-badge { height: 38px; font-size: 13px; }
+}

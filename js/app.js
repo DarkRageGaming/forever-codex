@@ -187,7 +187,7 @@
         <div class="eyebrow">${t("home.eyebrow")}</div>
         <h1>${t("home.title")}</h1>
         <p>${t("home.lead")}</p>
-        <div class="hero-cta"><a class="btn" href="#/loot">${UI.loot} ${t("finder.cta")}</a></div>
+        <div class="hero-cta"><a class="btn" href="#/loot">${UI.loot} ${t("finder.cta")}</a><a class="btn ghost" href="#/camp">${UI.fire} ${t("camp.cta")}</a></div>
       </section>`;
     C.sections.forEach((sec) => {
       const ready = sec.entries.filter((e) => has(e.id));
@@ -717,13 +717,206 @@
     draw();
   }
 
+  /* =========================================================
+     CAMPFIRES: the camping system, every camp object and buff
+     ========================================================= */
+  const CAMP_EN = window.CAMPING || null, CAMP_FR = window.CAMPING_FR || null;
+  const SECONDARY = ["cooking", "first-aid", "fishing"];
+  const gicon = (name, cls = "") => `<span class="wicon gi ${cls}">${window.Art.iconImg(name)}</span>`;
+  /** where each Blueprint drops: read from the dungeon guides' loot tables, plus the camp data's extra sources */
+  function blueprintDrops() {
+    const map = {};
+    const add = (bp, row) => { (map[bp] = map[bp] || []).push(row); };
+    C.sections.flatMap((s) => s.entries).filter((e) => has(e.id)).forEach((e, order) => {
+      arr(EN[e.id].bosses).forEach((b) => arr(b.loot).forEach((it) => {
+        if (String(it.name).startsWith("Blueprint:")) add(it.name, { did: e.id, boss: b.id, rate: it.dropRate || "", order });
+      }));
+    });
+    const ids = C.sections.flatMap((s) => s.entries).map((e) => e.id);
+    arr(CAMP_EN && CAMP_EN.moreSources).forEach((m, i) => {
+      const d = (lang() === "fr" && CAMP_FR && CAMP_FR.moreSources[i]) || m;
+      add(m.bp, { did: m.dungeon, boss: m.boss, rate: m.rate || "", where: d.where, order: m.dungeon ? ids.indexOf(m.dungeon) : 999 });
+    });
+    Object.values(map).forEach((l) => l.sort((a, b) => a.order - b.order));
+    return map;
+  }
+  /** "Boss, Dungeon" as links for one drop */
+  function dropLink(r, withRate = true) {
+    if (!r.did) return esc(r.where || "");
+    const d = data(r.did), b = r.boss && arr(d.bosses).find((x) => x.id === r.boss);
+    const dl = `<a href="#/d/${r.did}/overview">${esc(d.name)}</a>`;
+    const bl = b ? `<a href="#/d/${r.did}/bosses/${esc(b.id)}">${esc(b.name)}</a>, ` : "";
+    return `${bl}${dl}${withRate && r.rate ? ` <span class="faint">(${esc(r.rate)})</span>` : ""}`;
+  }
+
+  function camp() {
+    applyTheme("fire");
+    setNav("__camp");
+    if (mapApi) { mapApi.stop(); mapApi = null; }
+    const K = (lang() === "fr" && CAMP_FR) || CAMP_EN;
+    if (!K) return notFound();
+    const drops = blueprintDrops();
+    const profs = K.professions.map((p, i) => ({ ...p, en: CAMP_EN.professions[i] }))
+      .sort((a, b) => (SECONDARY.includes(a.id) - SECONDARY.includes(b.id)) || a.name.localeCompare(b.name, lang()));
+    const bpName = (obj) => t("camp.bpOf", { name: obj });
+    const srcList = (bp) => {
+      const l = drops[bp];
+      return l && l.length ? l.map((r) => dropLink(r)).join(" · ") : `<span class="faint">${t("camp.unknown")}</span>`;
+    };
+
+    const glance = K.glance.map((g) => `<div class="glance"><span class="v">${esc(g.v)}</span><span class="k">${esc(g.k)}</span><span class="n">${esc(g.note)}</span></div>`).join("");
+    const steps = K.steps.map((s, i) => `<li><span class="num">${i + 1}</span><div><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p></div></li>`).join("");
+    const fires = K.fires.map((f) => `<li>
+        ${gicon("spell_fire_fire")}
+        <div>
+          <h3>${esc(f.name)}</h3>
+          <p>${esc(t("camp.fireLine", { place: f.place, wood: f.wood }))}</p>
+          <p class="faint">${esc(f.learn)}${f.bp ? ` · ${srcList(f.bp)}` : ""}</p>
+        </div>
+        <span class="slots" title="${esc(t("camp.col.slots"))}">${esc(f.slots)}<small>${t("camp.col.slots")}</small></span>
+      </li>`).join("");
+    const buffRows = profs.map((p) => {
+      const t1 = p.tiers[0];
+      return `<tr class="row">
+        <td><a class="cell-item" href="javascript:void 0" data-jump="${p.id}">${gicon(p.icon)}<span style="font-family:var(--f-ui);color:var(--text)">${esc(p.name)}</span></a></td>
+        <td>${esc(t1.name)}</td>
+        <td>${p.buff ? `<span class="buffv">${esc(p.buff.value)}</span><div class="faint">${esc(p.buff.range)}</div>` : `<span class="faint">${esc(t1.effect)}</span>`}</td>
+        <td>${p.clash ? `<div class="cell-item">${gicon(p.clash.icon, "sm")}<div><span style="color:var(--text)">${esc(p.clash.name)}</span><div class="faint">${esc(p.clash.by)}</div></div></div>` : `<span class="faint">${t(p.buff ? "camp.noClash" : "camp.noBuff")}</span>`}</td>
+      </tr>`;
+    }).join("");
+    const cards = profs.map((p) => `<article class="frame prof-card" id="prof-${p.id}">
+        <header>
+          ${gicon(p.icon, "lg")}
+          <div><h3>${esc(p.name)}${SECONDARY.includes(p.id) ? ` <span class="pill">${t("camp.secondary")}</span>` : ""}</h3>
+          <div class="prof-buff">${p.buff ? `<b>${esc(p.buff.value)}</b>` : `<span class="faint">${t("camp.noBuff")}</span>`}</div></div>
+        </header>
+        ${p.clash ? `<div class="clash">${gicon(p.clash.icon, "sm")}<span>${t("camp.clashWith", { name: esc(p.clash.name), by: esc(p.clash.by) })}${p.clash.note ? ` ${esc(p.clash.note)}` : ""}</span></div>` : ""}
+        <ol class="tiers">${p.tiers.map((x, i) => `<li>
+          <span class="tier-badge t${i + 1}" title="${esc(t("camp.tier", { n: i + 1 }))}">${esc(x.skill)}</span>
+          <div>
+            <h4>${esc(x.name)}</h4>
+            <p>${esc(x.effect)}</p>
+            <p class="mats"><span>${t("camp.mats")}:</span> ${x.mats.map(esc).join(", ")}</p>
+            <p class="learn">${x.bp ? `${gicon("inv_garrison_blueprints3", "xs")}<span>${srcList(x.bp)}</span>` : `<span class="faint">${t(p.id === "cooking" ? "camp.learn.cook" : "camp.learn.trainer")}</span>`}</p>
+          </div>
+        </li>`).join("")}</ol>
+      </article>`).join("");
+
+    // every Blueprint drop, in dungeon order
+    const dropRows = [];
+    const objOf = {};
+    profs.forEach((p) => p.tiers.forEach((x, i) => { if (x.bp) objOf[x.bp] = { name: x.name, skill: x.skill, prof: p, tier: i + 1 }; }));
+    K.fires.forEach((f) => { if (f.bp) objOf[f.bp] = { name: f.name, skill: f.learn.replace(/\D+/g, ""), prof: profs.find((p) => p.id === "cooking"), tier: 0 }; });
+    Object.entries(drops).forEach(([bp, list]) => list.forEach((r) => objOf[bp] && dropRows.push({ ...r, o: objOf[bp] })));
+    dropRows.sort((a, b) => a.order - b.order || a.o.skill - b.o.skill);
+    const known = new Set(Object.keys(drops));
+    const missing = Object.entries(objOf).filter(([bp]) => !known.has(bp)).map(([, o]) => o.name);
+    const dropTable = dropRows.map((r) => `<tr class="row">
+        <td>${r.did ? `<a href="#/d/${r.did}/overview">${esc(data(r.did).name)}</a>` : `<span class="faint">${esc(r.where)}</span>`}</td>
+        <td>${r.did && r.boss ? (() => { const b = arr(data(r.did).bosses).find((x) => x.id === r.boss); return b ? `<a href="#/d/${r.did}/bosses/${esc(b.id)}">${esc(b.name)}</a>` : "—"; })() : "—"}</td>
+        <td><div class="cell-item">${gicon(r.o.prof.icon, "sm")}<span style="color:var(--text)">${esc(bpName(r.o.name))}</span></div></td>
+        <td>${esc(t("camp.profSkill", { prof: r.o.prof.name, n: r.o.skill }))}</td>
+        <td class="hide-sm">${esc(r.rate || "—")}</td>
+      </tr>`).join("");
+
+    const fq = K.firstQuest, bn = K.banner;
+    app.innerHTML = `<div class="wrap fade-in camp-page">
+      <section class="hero finder-hero">
+        <div class="eyebrow">${t("camp.eyebrow")}</div>
+        <h1>${t("camp.title")}</h1>
+        <p>${esc(K.lead)}</p>
+      </section>
+      <div class="glance-row">${glance}</div>
+
+      <div class="grid-2" style="margin-top:20px">
+        <section class="frame panel corners">
+          <h2>${t("camp.what")}</h2>
+          <p>${esc(K.intro)}</p>
+          <ol class="camp-steps">${steps}</ol>
+        </section>
+        <div class="stack">
+          <section class="frame panel">
+            <h2>${t("camp.fires")}</h2>
+            <ul class="fire-list">${fires}</ul>
+            <p class="loot-note">${esc(K.firesNote)}</p>
+          </section>
+          <section class="frame panel">
+            <h2>${t("camp.first")}: ${esc(fq.name)}</h2>
+            <p class="muted">${esc(fq.text)}</p>
+            <div class="table-scroll"><table class="loot-table static">
+              <thead><tr><th>${t("camp.col.zone")}</th><th>${t("camp.col.npc")}</th><th>${t("camp.col.at")}</th></tr></thead>
+              <tbody>${fq.givers.map((g) => `<tr class="row"><td>${esc(g.zone)} ${factionPill(g.faction)}</td><td>${esc(g.npc)}</td><td>${esc(g.at)}</td></tr>`).join("")}</tbody>
+            </table></div>
+          </section>
+        </div>
+      </div>
+
+      <div class="section-title"><h2>${t("camp.buffs")}</h2><span class="count">${t("camp.buffsCount", { n: profs.filter((p) => p.buff).length })}</span></div>
+      <section class="frame panel">
+        <p class="muted" style="margin-top:0">${t("camp.buffsLead")}</p>
+        <div class="table-scroll"><table class="loot-table static buff-table">
+          <thead><tr><th>${t("camp.col.prof")}</th><th>${t("camp.col.object")}</th><th>${t("camp.col.buff")}</th><th>${t("camp.col.clash")}</th></tr></thead>
+          <tbody>${buffRows}</tbody>
+        </table></div>
+      </section>
+
+      <div class="section-title"><h2>${t("camp.profs")}</h2><span class="count">${t("camp.objCount", { n: profs.reduce((s, p) => s + p.tiers.length, 0), p: profs.length })}</span></div>
+      <nav class="prof-jump" aria-label="${esc(t("camp.profs"))}">${profs.map((p) => `<button type="button" data-jump="${p.id}" title="${esc(p.name)}">${gicon(p.icon, "sm")}<span>${esc(p.name)}</span></button>`).join("")}</nav>
+      <p class="loot-note" style="margin:0 2px 14px">${esc(K.tiersNote)}</p>
+      <div class="prof-grid">${cards}</div>
+
+      <div class="section-title"><h2>${t("camp.drops")}</h2><span class="count">${t("camp.dropsCount", { n: Object.keys(objOf).length - missing.length, total: Object.keys(objOf).length })}</span></div>
+      <section class="frame panel">
+        <div class="table-scroll"><table class="loot-table static">
+          <thead><tr><th>${t("finder.dungeon")}</th><th>${t("camp.col.boss")}</th><th>${t("camp.col.bp")}</th><th>${t("camp.col.skill")}</th><th class="hide-sm">${t("loot.col.drop")}</th></tr></thead>
+          <tbody>${dropTable}</tbody>
+        </table></div>
+        <p class="loot-note">${esc(K.dropsNote)}${missing.length ? ` ${esc(t("camp.missing", { list: missing.join(", ") }))}` : ""}</p>
+      </section>
+
+      <div class="grid-2" style="margin-top:34px">
+        <section class="frame panel">
+          <h2>${t("camp.rules")}</h2>
+          <ul class="list-tips">${K.rules.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>
+        </section>
+        <section class="frame panel">
+          <h2>${t("camp.perks")}</h2>
+          <div class="perk-list">${K.perks.map((p) => `<div class="perk"><h3>${esc(p.name)} <span class="faint">${esc(p.tree)} · ${esc(p.ranks)}</span></h3><p>${esc(p.text)}</p></div>`).join("")}</div>
+        </section>
+      </div>
+
+      <section class="frame panel" style="margin-top:20px">
+        <h2>${esc(bn.name)}</h2>
+        <p class="muted">${esc(bn.text)}</p>
+        <div class="grid-2">
+          <div><h3>${t("camp.banner.echoes")}</h3><ul class="list-tips">${bn.echoes.map((x) => `<li><b>${esc(x.name)}</b>: ${esc(x.where)}</li>`).join("")}</ul></div>
+          <div><h3>${t("camp.banner.statues")}</h3><ol class="statue-list">${bn.statues.map((x) => `<li><span>${esc(x.statue)}</span><b>${esc(x.echo)}</b></li>`).join("")}</ol></div>
+        </div>
+        <p class="loot-note">${esc(bn.after)}</p>
+      </section>
+
+      <section class="frame panel" style="margin-top:20px">
+        <h3>${t("ov.sources")}</h3>
+        <ul class="faint" style="margin:0;padding-left:18px;word-break:break-all">${K.sources.map((s) => `<li><a href="${esc(s)}" target="_blank" rel="noopener noreferrer">${esc(s.replace(/^https?:\/\/(www\.)?/, ""))}</a></li>`).join("")}<li>${t("camp.ourGuides")}</li></ul>
+        <p class="faint" style="margin:10px 0 0">${esc(t("card.checked", { d: fmtDate(K.lastChecked) }))}</p>
+      </section>
+    </div>`;
+    app.querySelectorAll("[data-jump]").forEach((b) => (b.onclick = (ev) => {
+      ev.preventDefault();
+      const card = document.getElementById("prof-" + b.dataset.jump);
+      if (!card) return;
+      card.scrollIntoView({ behavior: "smooth", block: "start" });
+      card.classList.remove("flash"); void card.offsetWidth; card.classList.add("flash");
+    }));
+  }
+
   function notFound() {
     app.innerHTML = `<div class="wrap"><div class="frame panel empty" style="margin-top:40px">${t("notFound")} <a href="#/">${t("backHome")}</a></div></div>`;
   }
 
   /* ---------- nav, static text, language toggle ---------- */
   const topnav = document.getElementById("topnav");
-  // One "Dungeons" menu that opens a panel of every guide, grouped by level, plus the Loot Finder link.
+  // One "Dungeons" menu that opens a panel of every guide, grouped by level, plus the Loot Finder and Campfires links.
   const NAV_BANDS = [[0, 24], [24, 40], [40, 99]];
   function buildNav() {
     const groups = C.sections.map((s) => {
@@ -741,7 +934,8 @@
       return `<div class="nav-section"><h3>${esc(t("section." + s.id))}</h3><div class="nav-bands">${bands}</div></div>`;
     }).join("");
     topnav.innerHTML = `<div class="nav-menu"><button type="button" class="nav-menu-btn" aria-expanded="false" aria-haspopup="true">${esc(t("section.dungeons"))}<span class="caret" aria-hidden="true"></span></button><div class="nav-panel">${groups}</div></div>` +
-      `<a href="#/loot" data-id="__finder" class="nav-finder">${UI.loot}${t("nav.finder")}</a>`;
+      `<a href="#/loot" data-id="__finder" class="nav-finder">${UI.loot}${t("nav.finder")}</a>` +
+      `<a href="#/camp" data-id="__camp" class="nav-finder">${UI.fire}${t("nav.camp")}</a>`;
     topnav.setAttribute("aria-label", t("section.dungeons"));
     const btn = topnav.querySelector(".nav-menu-btn");
     btn.onclick = (ev) => { ev.stopPropagation(); const o = topnav.classList.toggle("menu-open"); btn.setAttribute("aria-expanded", o); };
@@ -749,7 +943,7 @@
   function closeMenus() { topnav.classList.remove("open", "menu-open"); const b = topnav.querySelector(".nav-menu-btn"); if (b) b.setAttribute("aria-expanded", "false"); }
   function setNav(id) {
     topnav.querySelectorAll("a").forEach((a) => a.classList.toggle("active", a.dataset.id === id));
-    const btn = topnav.querySelector(".nav-menu-btn"); if (btn) btn.classList.toggle("active", !!id && id !== "__finder");
+    const btn = topnav.querySelector(".nav-menu-btn"); if (btn) btn.classList.toggle("active", !!id && !id.startsWith("__"));
     closeMenus();
   }
   document.getElementById("navToggle").onclick = (ev) => { ev.stopPropagation(); const o = topnav.classList.toggle("open"); topnav.classList.toggle("menu-open", o); ev.currentTarget.setAttribute("aria-expanded", o); };
@@ -783,6 +977,7 @@
     const parts = path.split("/").filter(Boolean);
     if (parts[0] === "d" && parts[1]) dungeon(parts[1], parts[2] || "overview", parts[3]);
     else if (parts[0] === "loot") finder(new URLSearchParams(query || ""));
+    else if (parts[0] === "camp") camp();
     else home();
   }
   function route() {

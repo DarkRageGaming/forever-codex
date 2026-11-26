@@ -12,6 +12,7 @@ Checks:
   * data/maps.js: every pin / label / step points at a real boss / room / route step,
     coordinates are inside the image, and every boss and step has a position
   * local copies of icons and map images exist (once assets/ has been downloaded)
+  * data/camping.js (Campfires page) matches its French twin and points at real dungeons and bosses
 """
 import io
 import json
@@ -256,6 +257,68 @@ def icon_names(*datasets):
     return names
 
 
+# icons the Campfires page draws itself (see camp() in js/app.js)
+CAMP_PAGE_ICONS = {"spell_fire_fire", "inv_garrison_blueprints3"}
+
+
+def camp_icons(k):
+    names = set(CAMP_PAGE_ICONS)
+    for p in k.get("professions", []):
+        names.add(p.get("icon"))
+        if p.get("clash"):
+            names.add(p["clash"].get("icon"))
+    return {n for n in names if n}
+
+
+def check_camping(index, guides):
+    """data/camping.js and its French twin: same shape, same lookup keys, real dungeons and bosses."""
+    en_p, fr_p = os.path.join(ROOT, "data", "camping.js"), os.path.join(ROOT, "data", "fr", "camping.js")
+    if not os.path.exists(en_p):
+        return None
+    for p in (en_p, fr_p):
+        if not os.path.exists(p):
+            err(f"camping: missing {rel(p)}")
+        elif f'src="{rel(p)}"' not in index:
+            err(f"index.html doesn't load {rel(p)}")
+    en = js_object(en_p)
+    for i, p in enumerate(en.get("professions", [])):
+        where = f"camping: profession '{p.get('id')}'"
+        if not p.get("icon"):
+            err(f"{where} has no icon")
+        if p.get("clash") and not p["clash"].get("icon"):
+            err(f"{where} class buff has no icon")
+        if len(p.get("tiers", [])) != 3:
+            err(f"{where} should have 3 tiers")
+    # every Blueprint should have a known source: a dungeon loot table or moreSources
+    in_loot = {it.get("name") for d in guides.values() for _, it in items_of(d)}
+    extra = {m.get("bp") for m in en.get("moreSources", [])}
+    bps = [x.get("bp") for p in en.get("professions", []) for x in p.get("tiers", []) if x.get("bp")]
+    bps += [f.get("bp") for f in en.get("fires", []) if f.get("bp")]
+    for bp in bps:
+        if bp not in in_loot and bp not in extra:
+            warn(f"camping: no dungeon drop or extra source for '{bp}'")
+    for m in en.get("moreSources", []):
+        if m.get("bp") not in bps:
+            err(f"camping: moreSources lists '{m.get('bp')}', which no object uses")
+        did = m.get("dungeon")
+        if did and did not in guides:
+            err(f"camping: moreSources '{m.get('bp')}' names unknown dungeon '{did}'")
+        elif did and m.get("boss") and m["boss"] not in {b.get("id") for b in guides[did].get("bosses", [])}:
+            err(f"camping: moreSources '{m.get('bp')}' names unknown boss '{m['boss']}' in {did}")
+    if os.path.exists(fr_p):
+        fr = js_object(fr_p)
+        compare(en, fr, "camping")
+
+        def keys(k):  # lookup keys that must stay in English
+            out = [(f.get("bp"), f.get("place"), f.get("slots")) for f in k.get("fires", [])]
+            out += [(p.get("id"), x.get("skill"), x.get("bp")) for p in k.get("professions", []) for x in p.get("tiers", [])]
+            out += [(m.get("bp"), m.get("dungeon"), m.get("boss"), m.get("rate")) for m in k.get("moreSources", [])]
+            return out
+        if keys(en) != keys(fr):
+            err("camping: FR differs from EN in a Blueprint, skill, dungeon or boss key (these stay in English)")
+    return en
+
+
 def main():
     catalog = js_object(os.path.join(ROOT, "data", "catalog.js"))
     ids = [e["id"] for s in catalog["sections"] for e in s["entries"]]
@@ -291,13 +354,14 @@ def main():
     for did in layouts:
         if did not in ids:
             err(f"maps.js has a layout for '{did}', which isn't in the catalog")
+    camping = check_camping(index, {d["id"]: d for d in all_en})
 
     # local asset copies (see tools/fetch-assets.py)
     icon_dir = os.path.join(ROOT, "assets", "icons")
     if os.path.isdir(icon_dir):
         classes_js = io.open(os.path.join(ROOT, "js", "classes.js"), encoding="utf-8").read()
         class_icons = set(re.findall(r'"((?:classicon|ability|spell)_[a-z0-9_]+)"', classes_js))
-        for name in sorted(icon_names(*all_en) | class_icons):
+        for name in sorted(icon_names(*all_en) | class_icons | (camp_icons(camping) if camping else set())):
             if not os.path.exists(os.path.join(icon_dir, f"{name}.jpg")):
                 err(f"icon '{name}' has not been downloaded (run: python tools/fetch-assets.py)")
         for did, L in layouts.items():

@@ -35,6 +35,9 @@ def wanted():
     # class and spec icons used by the loot tables
     classes_js = open(os.path.join(ROOT, "js", "classes.js"), encoding="utf-8").read()
     icons |= set(re.findall(r'"((?:classicon|ability|spell)_[a-z0-9_]+)"', classes_js))
+    camp = os.path.join(ROOT, "data", "camping.js")  # Campfires page: profession and class-buff icons
+    if os.path.exists(camp):
+        icons |= check.camp_icons(check.js_object(camp))
     layouts = check.js_object(os.path.join(ROOT, "data", "maps.js"))
     maps = {os.path.basename(L["image"].split("?")[0]): L["image"] for L in layouts.values() if L.get("image")}
     return sorted(icons), maps
