@@ -782,3 +782,10 @@ select.sel:disabled { opacity: .45; cursor: not-allowed; }
 .fac-pick button.both[aria-pressed="true"] { color: var(--gold-hi); background: rgba(232,184,74,.14); }
 .fac-pick button.alliance[aria-pressed="true"] { color: #fff; background: var(--alliance); }
 .fac-pick button.horde[aria-pressed="true"] { color: #fff; background: var(--horde); }
+.gear { font-size: 13px; }
+.gslot { color: var(--text); font-family: var(--f-ui); }
+.gstats { color: #8fe070; margin-top: 2px; }
+.gfor { margin-top: 4px; }
+.badge.spec { color: #e8b84a; border-color: #6b5320; }
+.node-table td { vertical-align: middle; }
+.rname.q-common { color: var(--text); }

@@ -6,7 +6,8 @@ Run from the project root after adding or changing a guide:
 
 Saves to assets/icons/<icon>.jpg and assets/maps/<file>.jpg, skipping files
 that already exist (use --refresh to download everything again).
-Icons come from Blizzard's own icon server (render.worldofwarcraft.com).
+Icons come from Blizzard's own icon server (render.worldofwarcraft.com); new Forever icons it
+doesn't serve come from Wowhead's (wow.zamimg.com).
 Map renders come from Wowhead's CDN (wow.zamimg.com); Blizzard doesn't publish
 dungeon maps. The site uses these copies first and only falls back to the
 online source when a file is missing.
@@ -20,6 +21,7 @@ import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ICON_URL = "https://render.worldofwarcraft.com/us/icons/56/{}.jpg"  # Blizzard's own icon server
+ICON_FALLBACK = "https://wow.zamimg.com/images/wow/icons/large/{}.jpg"  # Wowhead, for new Forever icons Blizzard doesn't serve
 UA = "ForeverCodex-asset-fetch/1.0"
 
 spec = importlib.util.spec_from_file_location("check", os.path.join(ROOT, "tools", "check.py"))
@@ -76,6 +78,14 @@ def main():
             got += 1
             time.sleep(0.05)  # be gentle with the CDN
         except Exception as e:  # noqa: BLE001
+            name = os.path.basename(dest)[:-4]
+            if url == ICON_URL.format(name):
+                try:
+                    total += fetch(ICON_FALLBACK.format(name), dest)
+                    got += 1
+                    continue
+                except Exception as e2:  # noqa: BLE001
+                    e = e2
             failed.append(f"{os.path.relpath(dest, ROOT)}: {e}")
     print(f"Downloaded {got} file(s), {total / 1024:.0f} KB; {skipped} already present.")
     for f in failed:

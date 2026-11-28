@@ -339,16 +339,21 @@ def load_professions():
     folder = os.path.join(ROOT, "data", "professions")
     if not os.path.isdir(folder):
         return {}
-    return {f[:-3]: js_object(os.path.join(folder, f)) for f in sorted(os.listdir(folder)) if f.endswith(".js")}
+    return {f[:-3]: js_object(os.path.join(folder, f)) for f in sorted(os.listdir(folder)) if f.endswith(".js") and f != "index.js"}
 
 
 def check_professions(index, guides):
     """data/professions/<id>.js: every reference resolves, every name has an English and a French form."""
     profs = load_professions()
+    if not profs:
+        return profs
+    if 'src="data/professions/index.js"' not in index:
+        err("index.html doesn't load data/professions/index.js")
+    listed = re.findall(r'"([a-z-]+)"', io.open(os.path.join(ROOT, "data", "professions", "index.js"), encoding="utf-8").read().split("=", 1)[1])
+    for pid in set(listed) ^ set(profs):
+        err(f"professions: '{pid}' is {'listed in index.js but has no file' if pid in listed else 'a file that index.js does not list'}")
     for pid, p in profs.items():
         where = f"professions/{pid}"
-        if f'src="data/professions/{pid}.js"' not in index:
-            err(f"index.html doesn't load data/professions/{pid}.js")
         if p.get("id") != pid:
             err(f"{where}: id is '{p.get('id')}'")
         for lang in ("en", "fr"):
@@ -358,8 +363,9 @@ def check_professions(index, guides):
             err(f"{where}: English and French text have different keys")
         zones, npcs, quests, reag = p.get("zones", {}), p.get("npcs", {}), p.get("quests", {}), p.get("reagents", {})
         for z, v in zones.items():
-            if "d" in v and v["d"] not in guides:
-                err(f"{where}: zone {z} points at unknown guide '{v['d']}'")
+            for g in ([v["d"]] if isinstance(v.get("d"), str) else v.get("d", [])):
+                if g not in guides:
+                    err(f"{where}: zone {z} points at unknown guide '{g}'")
         ids = set()
         for r in p.get("recipes", []):
             rw = f"{where}: recipe {r.get('id')} '{(r.get('name') or ['?'])[0]}'"
@@ -377,7 +383,7 @@ def check_professions(index, guides):
                     err(f"{rw} uses reagent {rid}, which has no name")
             for s in r.get("sources", []):
                 t = s.get("type")
-                if t not in ("vendor", "drop", "quest", "object", "trainer", "start", "questUnknown"):
+                if t not in ("vendor", "drop", "quest", "object", "trainer", "start", "questUnknown", "worldDrop", "vendorUnknown", "guide"):
                     err(f"{rw} has an unknown source type '{t}'")
                 for z in [s.get("zone")] + [m.get("zone") for m in s.get("mobs", [])]:
                     if z and str(z) not in zones:
@@ -385,6 +391,8 @@ def check_professions(index, guides):
                 for n in [s.get("npc")] + [m.get("npc") for m in s.get("mobs", [])]:
                     if n and str(n) not in npcs:
                         err(f"{rw} names NPC {n}, which has no name")
+                if t == "guide" and (s.get("d") not in guides or s.get("boss") not in {b.get("id") for b in guides[s["d"]].get("bosses", [])}):
+                    err(f"{rw} names guide boss {s.get('d')}/{s.get('boss')}, which doesn't exist")
                 if t == "quest" and str(s.get("quest")) not in quests:
                     err(f"{rw} names quest {s.get('quest')}, which has no name")
     return profs
