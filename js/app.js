@@ -1197,6 +1197,215 @@
     draw();
   }
 
+  /* =========================================================
+     CLASSES: every ability with its level and how to learn it,
+     class trainers and quests, plus the Weapon Masters
+     ========================================================= */
+  window.CLASS_DATA = window.CLASS_DATA || {};
+  const CLASS_READY = window.CLASS_LIST || [];
+  const WM = window.WEAPON_MASTERS || null;
+  function loadClassData(cid, done) {
+    const el = document.createElement("script");
+    el.src = `data/classes/${cid}.js`;
+    el.onload = done;
+    el.onerror = () => { app.innerHTML = `<div class="wrap"><div class="frame panel empty" style="margin-top:40px">${t("cls.loadFailed")}</div></div>`; };
+    document.head.appendChild(el);
+  }
+  const savedFaction = () => { try { const f = localStorage.getItem("codex-faction") || ""; return ["alliance", "horde"].includes(f) ? f : ""; } catch (e) { return ""; } };
+  const facPicker = (fac) => `<div class="fac-pick" role="group" aria-label="${esc(t("prof.faction"))}">${[["", t("prof.fac.both")], ["alliance", t("faction.Alliance")], ["horde", t("faction.Horde")]].map(([k, label]) => `<button type="button" data-fac="${k}" class="${k || "both"}" aria-pressed="${fac === k}">${esc(label)}</button>`).join("")}</div>`;
+  const facOk = (f, fac) => !fac || !f || f === "both" || f === fac;
+  const classTabs = (cur) => `<nav class="prof-tabs" aria-label="${esc(t("nav.classes"))}">${CLASS_READY.map((c) => `<a href="#/classes/${c}" class="${c === cur ? "on" : ""}" aria-current="${c === cur ? "page" : "false"}" style="--cc:${CL.CLASSES[c].color}">${gicon(CL.CLASSES[c].icon, "sm")}<span>${esc(CL.className(c, lang()))}</span></a>`).join("")}${WM ? `<a href="#/classes/weapons" class="${cur === "weapons" ? "on" : ""}">${UI.swords}<span>${t("cls.weapons")}</span></a>` : ""}</nav>`;
+
+  function classesPage(cid) {
+    applyTheme("stone");
+    setNav("__classes");
+    if (mapApi) { mapApi.stop(); mapApi = null; }
+    if (cid === "weapons" && WM) return weaponsPage();
+    if (!cid || !CLASS_READY.includes(cid)) cid = CLASS_READY[0];
+    if (!cid) return notFound();
+    if (!window.CLASS_DATA[cid]) {
+      app.innerHTML = `<div class="wrap"><div class="frame panel empty" style="margin-top:40px">${t("prof.loading")}</div></div>`;
+      return loadClassData(cid, () => { if (location.hash.replace(/^#\/?/, "").split("/")[0] === "classes") render(); });
+    }
+    const K = window.CLASS_DATA[cid], T = (lang() === "fr" && K.text.fr) || K.text.en, C = CL.CLASSES[cid];
+    const st = { q: "", fac: savedFaction(), tree: "", how: "", lo: "", hi: "", top: false, open: new Set() };
+    const trees = [...new Set(K.abilities.map((a) => a.tree).filter(Boolean))];
+    const treeName = (k) => (K.trees[k] ? L2(K.trees[k]) : t("cls.general"));
+    const hows = [...new Set(K.abilities.map((a) => a.how))];
+    // "highest rank only": the last rank of each ability name you can have by your level filter
+    const questName = (q) => L2(K.quests.find((x) => x.id === q.id)?.name || q.name);
+    const howHtml = (a) => {
+      if (a.how === "trainer") return `${t("cls.how.trainer")}${a.cost ? ` ${money(a.cost)}` : ""}`;
+      if (a.how === "quest") return a.quests && a.quests.length ? `<b>${t("prof.src.quest")}</b> ${[...new Set(a.quests.filter((q) => facOk(q.faction, st.fac)).map(questName))].map(esc).join(", ") || esc(questName(a.quests[0]))}` : t("cls.how.quest");
+      return t("cls.how." + a.how);
+    };
+    const facOfAbility = (a) => (a.quests && a.quests.length && a.quests.every((q) => q.faction && q.faction !== "both") ? (a.quests.every((q) => q.faction === "alliance") ? "alliance" : a.quests.every((q) => q.faction === "horde") ? "horde" : "both") : a.faction || "both");
+
+    app.innerHTML = `<div class="wrap fade-in cls-page" style="--cc:${C.color}">
+      <section class="hero finder-hero">
+        <div class="eyebrow">${t("cls.eyebrow")}</div>
+        <h1 class="cls-title">${gicon(C.icon, "lg")}<span>${esc(CL.className(cid, lang()))}</span></h1>
+        <p>${esc(T.lead)}</p>
+      </section>
+      ${classTabs(cid)}
+      <div class="glance-row" style="margin-top:18px">
+        <div class="glance"><span class="v">${K.abilities.length}</span><span class="k">${t("cls.g.abilities")}</span><span class="n">${t("cls.g.abilitiesN")}</span></div>
+        <div class="glance"><span class="v">${K.quests.length}</span><span class="k">${t("cls.g.quests")}</span><span class="n">${t("cls.g.questsN")}</span></div>
+        <div class="glance"><span class="v">${K.trainers.filter((x) => x.kind === "class").length}</span><span class="k">${t("cls.g.trainers")}</span><span class="n">${t("cls.g.trainersN")}</span></div>
+        <div class="glance"><span class="v">${(WM && WM.byClass[cid] || []).length}</span><span class="k">${t("cls.g.weapons")}</span><span class="n"><a href="#/classes/weapons">${t("cls.g.weaponsN")}</a></span></div>
+      </div>
+
+      <div class="section-title"><h2>${t("cls.abilities")}</h2><span class="count" id="acount"></span></div>
+      <section class="frame panel">
+        <div class="loot-filters">
+          <label class="search">${UI.search}<input id="aq" type="search" placeholder="${esc(t("cls.search"))}" aria-label="${esc(t("cls.search"))}"></label>
+          <span class="lvl"><span>${t("finder.level")}</span>
+            <input class="num" id="alo" type="number" min="1" max="60" inputmode="numeric" placeholder="${t("finder.from")}" aria-label="${esc(t("finder.from"))}">
+            <span>–</span>
+            <input class="num" id="ahi" type="number" min="1" max="60" inputmode="numeric" placeholder="${t("finder.to")}" aria-label="${esc(t("finder.to"))}"></span>
+          ${trees.length ? `<select class="sel" id="atree" aria-label="${esc(t("cls.tree"))}"><option value="">${t("cls.tree.all")}</option>${trees.map((k) => `<option value="${k}">${esc(treeName(k))}</option>`).join("")}</select>` : ""}
+          <select class="sel" id="ahow" aria-label="${esc(t("cls.how"))}"><option value="">${t("cls.how.all")}</option>${hows.map((k) => `<option value="${k}">${t("cls.how." + k + "F")}</option>`).join("")}</select>
+          <button type="button" class="btn ghost toggle" id="atop" aria-pressed="false">${t("cls.topRank")}</button>
+          ${facPicker(st.fac)}
+        </div>
+        <p class="loot-note" style="margin:0 2px 8px">${t("cls.legend")}</p>
+        <div class="table-scroll"><table class="loot-table static ability-table">
+          <thead><tr><th>${t("cls.col.level")}</th><th>${t("cls.col.ability")}</th><th class="hide-sm">${t("cls.tree")}</th><th>${t("cls.col.how")}</th></tr></thead>
+          <tbody id="abody"></tbody>
+        </table></div>
+      </section>
+
+      <div class="grid-2" style="margin-top:34px">
+        <section class="frame panel">
+          <h2>${t("cls.trainers")}</h2>
+          <p class="muted" style="margin-top:0">${t("cls.trainersLead")}</p>
+          <div id="tbox"></div>
+        </section>
+        <section class="frame panel">
+          <h2>${t("cls.quests")}</h2>
+          <p class="muted" style="margin-top:0">${t("cls.questsLead")}</p>
+          <div class="table-scroll"><table class="loot-table static"><thead><tr><th>${t("cls.col.quest")}</th><th>${t("cls.col.req")}</th></tr></thead><tbody id="qbody"></tbody></table></div>
+        </section>
+      </div>
+
+      <section class="frame panel" style="margin-top:20px">
+        <h3>${t("ov.sources")}</h3>
+        <p class="faint" style="margin-top:0">${t("cls.sourcesNote")}</p>
+        <ul class="faint" style="margin:0;padding-left:18px;word-break:break-all">${K.sources.map((u) => `<li><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(u.replace(/^https?:\/\/(www\.)?/, ""))}</a></li>`).join("")}</ul>
+        <p class="faint" style="margin:10px 0 0">${esc(t("card.checked", { d: fmtDate(K.lastChecked) }))}</p>
+      </section>
+    </div>`;
+
+    const abody = document.getElementById("abody");
+    function drawAbilities() {
+      const q = st.q.trim().toLowerCase(), lo = parseInt(st.lo, 10) || 0, hi = parseInt(st.hi, 10) || 99;
+      let list = K.abilities.filter((a) => {
+        if (st.tree && a.tree !== st.tree) return false;
+        if (st.how && a.how !== st.how) return false;
+        if ((a.level || 0) < lo || (a.level || 0) > hi) return false;
+        if (st.fac && !facOk(facOfAbility(a), st.fac)) return false;
+        if (q && !`${L2(a.name)} ${a.name[0]} ${a.desc ? L2(a.desc) : ""}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      if (st.top) {
+        const best = new Map();
+        list.forEach((a) => { const k = a.name[0]; const b = best.get(k); if (!b || (a.rank || 0) > (b.rank || 0)) best.set(k, a); });
+        list = list.filter((a) => best.get(a.name[0]) === a);
+      }
+      abody.innerHTML = list.map((a) => {
+        const open = st.open.has(a.id);
+        return `<tr class="row arow${open ? " open" : ""}" data-a="${a.id}" tabindex="0" aria-expanded="${open}">
+          <td><b class="lvl-badge">${a.level || "—"}</b></td>
+          <td><div class="cell-item">${gicon(a.icon, "sm")}<div><span class="rname">${esc(L2(a.name))}</span>${a.rank ? ` <span class="faint">${esc(t("cls.rank", { n: a.rank }))}</span>` : ""}${a.isNew ? ` <span class="badge new">${t("prof.badge.new")}</span>` : ""}</div></div></td>
+          <td class="hide-sm">${a.tree ? esc(treeName(a.tree)) : `<span class="faint">${t("cls.general")}</span>`}</td>
+          <td class="src-cell">${howHtml(a)}</td>
+        </tr>${open ? `<tr class="detail"><td colspan="4"><div class="adetail">${a.desc ? `<p>${esc(L2(a.desc))}</p>` : ""}${a.quests && a.quests.length ? `<p class="faint">${a.quests.filter((x) => facOk(x.faction, st.fac)).map((x) => `${esc(questName(x))}${x.faction && x.faction !== "both" ? ` ${factionPill(x.faction === "alliance" ? "Alliance" : "Horde")}` : ""}`).join(" · ")}</p>` : ""}<p class="faint">${esc(t("cls.how." + a.how + "Long"))}</p></div></td></tr>` : ""}`;
+      }).join("") || `<tr><td colspan="4" class="empty">${t("cls.empty")}</td></tr>`;
+      document.getElementById("acount").textContent = t("cls.count", { n: list.length, total: K.abilities.length });
+    }
+    function drawSide() {
+      const kinds = [...new Set(K.trainers.map((x) => x.kind))];
+      document.getElementById("tbox").innerHTML = kinds.map((kind) => {
+        const rows = K.trainers.filter((x) => x.kind === kind && facOk(x.faction, st.fac));
+        if (!rows.length) return "";
+        return `<h3 class="tr-head">${t("cls.trKind." + kind)}</h3><div class="table-scroll"><table class="loot-table static trainer-table"><tbody>${rows.map((x) => `<tr class="row"><td><span style="color:var(--text)">${esc(x.name)}</span>${x.isNew ? ` <span class="badge new">${t("prof.badge.new")}</span>` : ""}${x.low ? ` <span class="badge low" title="${esc(t("cls.lowTip"))}">${t("cls.low")}</span>` : ""}${st.fac ? "" : ` ${factionPill(x.faction === "both" ? "Both" : x.faction === "alliance" ? "Alliance" : "Horde")}`}</td><td>${esc(L2(x.zone))}<div class="faint">${esc(x.where)}</div></td><td class="hide-sm faint">${esc(x.at)}</td></tr>`).join("")}</tbody></table></div>`;
+      }).join("") || `<p class="faint">${t("cls.noTrainers")}</p>`;
+      const qs = K.quests.filter((x) => facOk(x.faction, st.fac));
+      document.getElementById("qbody").innerHTML = qs.map((x) => `<tr class="row"><td><span style="color:var(--text)">${esc(L2(x.name))}</span>${st.fac || x.faction === "both" ? "" : ` ${factionPill(x.faction === "alliance" ? "Alliance" : "Horde")}`}${x.isNew ? ` <span class="badge new">${t("prof.badge.new")}</span>` : ""}</td><td>${esc(t("cls.reqLevel", { n: x.req || x.level || "?" }))}${x.level ? `<div class="faint">${esc(t("cls.questLevel", { n: x.level }))}</div>` : ""}</td></tr>`).join("") || `<tr><td colspan="2" class="empty">${t("cls.noQuests")}</td></tr>`;
+    }
+    const on = (id, ev, fn) => { const el = document.getElementById(id); if (el) el.addEventListener(ev, fn); };
+    on("aq", "input", (e) => { st.q = e.target.value; drawAbilities(); });
+    on("alo", "input", (e) => { st.lo = e.target.value; drawAbilities(); });
+    on("ahi", "input", (e) => { st.hi = e.target.value; drawAbilities(); });
+    on("atree", "change", (e) => { st.tree = e.target.value; drawAbilities(); });
+    on("ahow", "change", (e) => { st.how = e.target.value; drawAbilities(); });
+    on("atop", "click", (e) => { st.top = !st.top; e.currentTarget.setAttribute("aria-pressed", st.top); drawAbilities(); });
+    app.querySelectorAll(".fac-pick [data-fac]").forEach((b) => (b.onclick = () => {
+      st.fac = b.dataset.fac;
+      try { localStorage.setItem("codex-faction", st.fac); } catch (err) { /* storage blocked */ }
+      app.querySelectorAll(".fac-pick [data-fac]").forEach((x) => x.setAttribute("aria-pressed", x.dataset.fac === st.fac));
+      drawAbilities(); drawSide();
+    }));
+    const toggle = (row) => { const id = +row.dataset.a; st.open.has(id) ? st.open.delete(id) : st.open.add(id); drawAbilities(); };
+    abody.addEventListener("click", (e) => { const row = e.target.closest("tr.arow"); if (row) toggle(row); });
+    abody.addEventListener("keydown", (e) => { if (e.key !== "Enter" && e.key !== " ") return; const row = e.target.closest("tr.arow"); if (row) { e.preventDefault(); toggle(row); const again = abody.querySelector(`tr.arow[data-a="${row.dataset.a}"]`); if (again) again.focus(); } });
+    drawAbilities(); drawSide();
+  }
+
+  function weaponsPage() {
+    const st = { fac: savedFaction(), cls: "" };
+    const skills = Object.keys(WM.skills);
+    app.innerHTML = `<div class="wrap fade-in cls-page">
+      <section class="hero finder-hero">
+        <div class="eyebrow">${t("cls.eyebrow")}</div>
+        <h1>${t("cls.weapons")}</h1>
+        <p>${t("cls.weaponsLead")}</p>
+      </section>
+      ${classTabs("weapons")}
+      <div class="loot-filters" style="margin-top:18px;justify-content:center">
+        <select class="sel" id="wcls" aria-label="${esc(t("finder.class"))}"><option value="">${t("cls.anyClass")}</option>${CLASS_READY.map((c) => `<option value="${c}">${esc(CL.className(c, lang()))}</option>`).join("")}</select>
+        ${facPicker(st.fac)}
+      </div>
+      <div id="wbody"></div>
+      <section class="frame panel" style="margin-top:20px">
+        <h2>${t("cls.weaponNotes")}</h2>
+        <ul class="list-tips">${WM.notes.map((n) => `<li>${esc(L2(n))}</li>`).join("")}</ul>
+        <h3 style="margin-top:16px">${t("ov.sources")}</h3>
+        <ul class="faint" style="margin:0;padding-left:18px;word-break:break-all">${WM.sources.map((u) => `<li><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(u.replace(/^https?:\/\/(www\.)?/, ""))}</a></li>`).join("")}</ul>
+        <p class="faint" style="margin:10px 0 0">${esc(t("card.checked", { d: fmtDate(WM.lastChecked) }))}</p>
+      </section>
+    </div>`;
+    function draw() {
+      const masters = WM.masters.filter((m) => facOk(m.faction.toLowerCase(), st.fac) && (!st.cls || m.teaches.some((k) => WM.byClass[st.cls].includes(k))));
+      const showSkills = st.cls ? skills.filter((k) => WM.byClass[st.cls].includes(k)) : skills;
+      const cities = [...new Set(WM.masters.filter((m) => facOk(m.faction.toLowerCase(), st.fac)).map((m) => m.city[0]))];
+      const cityName = (en) => L2(WM.masters.find((m) => m.city[0] === en).city);
+      document.getElementById("wbody").innerHTML = `
+        <div class="section-title"><h2>${t("cls.masters")}</h2><span class="count">${esc(t("cls.mastersCount", { n: masters.length }))}</span></div>
+        <div class="master-grid">${masters.map((m) => `<article class="frame master">
+          <header><h3>${esc(m.name)}</h3>${factionPill(m.faction)}</header>
+          <p class="muted">${esc(L2(m.city))} · ${esc(L2(m.where))} <span class="faint">(${esc(m.at)})</span></p>
+          <ul class="teach-list">${m.teaches.map((k) => `<li class="${st.cls && !WM.byClass[st.cls].includes(k) ? "dim" : ""}">${esc(L2(WM.skills[k]))}${k === "polearms" ? ` <span class="faint">${t("cls.polearmNote")}</span>` : ""}</li>`).join("")}</ul>
+        </article>`).join("") || `<p class="empty">${t("cls.noMasters")}</p>`}</div>
+        <div class="grid-2" style="margin-top:20px">
+          <section class="frame panel"><h2>${t("cls.byCity")}</h2><div class="table-scroll"><table class="loot-table static matrix"><thead><tr><th></th>${cities.map((c) => `<th>${esc(cityName(c))}</th>`).join("")}</tr></thead><tbody>
+            ${showSkills.filter((k) => k !== "wands").map((k) => `<tr class="row"><td>${esc(L2(WM.skills[k]))}</td>${cities.map((c) => `<td class="tick-cell">${WM.masters.some((m) => m.city[0] === c && m.teaches.includes(k)) ? "✓" : ""}</td>`).join("")}</tr>`).join("")}
+          </tbody></table></div></section>
+          <section class="frame panel"><h2>${t("cls.byClass")}</h2><div class="table-scroll"><table class="loot-table static matrix"><thead><tr><th></th>${CLASS_READY.filter((c) => !st.cls || c === st.cls).map((c) => `<th title="${esc(CL.className(c, lang()))}">${gicon(CL.CLASSES[c].icon, "xs")}</th>`).join("")}</tr></thead><tbody>
+            ${showSkills.map((k) => `<tr class="row"><td>${esc(L2(WM.skills[k]))}</td>${CLASS_READY.filter((c) => !st.cls || c === st.cls).map((c) => `<td class="tick-cell">${WM.byClass[c].includes(k) ? "✓" : ""}</td>`).join("")}</tr>`).join("")}
+          </tbody></table></div></section>
+        </div>`;
+    }
+    document.getElementById("wcls").onchange = (e) => { st.cls = e.target.value; draw(); };
+    app.querySelectorAll(".fac-pick [data-fac]").forEach((b) => (b.onclick = () => {
+      st.fac = b.dataset.fac;
+      try { localStorage.setItem("codex-faction", st.fac); } catch (err) { /* storage blocked */ }
+      app.querySelectorAll(".fac-pick [data-fac]").forEach((x) => x.setAttribute("aria-pressed", x.dataset.fac === st.fac));
+      draw();
+    }));
+    draw();
+  }
+
   function notFound() {
     app.innerHTML = `<div class="wrap"><div class="frame panel empty" style="margin-top:40px">${t("notFound")} <a href="#/">${t("backHome")}</a></div></div>`;
   }
@@ -1223,7 +1432,8 @@
     topnav.innerHTML = `<div class="nav-menu"><button type="button" class="nav-menu-btn" aria-expanded="false" aria-haspopup="true">${esc(t("section.dungeons"))}<span class="caret" aria-hidden="true"></span></button><div class="nav-panel">${groups}</div></div>` +
       `<a href="#/loot" data-id="__finder" class="nav-finder">${UI.loot}${t("nav.finder")}</a>` +
       `<a href="#/camp" data-id="__camp" class="nav-finder">${UI.fire}${t("nav.camp")}</a>` +
-      `<a href="#/prof/cooking" data-id="__prof" class="nav-finder">${UI.prof}${t("nav.prof")}</a>`;
+      `<a href="#/prof/cooking" data-id="__prof" class="nav-finder">${UI.prof}${t("nav.prof")}</a>` +
+      `<a href="#/classes/warrior" data-id="__classes" class="nav-finder">${UI.shield}${t("nav.classes")}</a>`;
     topnav.setAttribute("aria-label", t("section.dungeons"));
     const btn = topnav.querySelector(".nav-menu-btn");
     btn.onclick = (ev) => { ev.stopPropagation(); const o = topnav.classList.toggle("menu-open"); btn.setAttribute("aria-expanded", o); };
@@ -1267,6 +1477,7 @@
     else if (parts[0] === "loot") finder(new URLSearchParams(query || ""));
     else if (parts[0] === "camp") camp();
     else if (parts[0] === "prof") profession(parts[1]);
+    else if (parts[0] === "classes") classesPage(parts[1]);
     else home();
   }
   function route() {

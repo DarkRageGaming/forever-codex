@@ -14,6 +14,7 @@ Checks:
   * local copies of icons and map images exist (once assets/ has been downloaded)
   * data/camping.js (Campfires page) matches its French twin and points at real dungeons and bosses
   * data/professions/*.js (Professions page): every NPC, quest, zone and reagent it names has an English and French name
+  * data/classes/*.js (Classes page): listed in index.js, every ability and quest named in both languages
 """
 import io
 import json
@@ -398,6 +399,51 @@ def check_professions(index, guides):
     return profs
 
 
+def load_classes():
+    folder = os.path.join(ROOT, "data", "classes")
+    if not os.path.isdir(folder):
+        return {}
+    return {f[:-3]: js_object(os.path.join(folder, f)) for f in sorted(os.listdir(folder)) if f.endswith(".js") and f != "index.js"}
+
+
+def class_ability_icons(classes):
+    names = set()
+    for k in classes.values():
+        names |= {a.get("icon") for a in k.get("abilities", [])}
+    return {n for n in names if n}
+
+
+def check_classes(index):
+    """data/classes/<class>.js: listed in index.js, every ability and quest has an English and a French name."""
+    classes = load_classes()
+    if not classes:
+        return classes
+    if 'src="data/classes/index.js"' not in index:
+        err("index.html doesn't load data/classes/index.js")
+    src = io.open(os.path.join(ROOT, "data", "classes", "index.js"), encoding="utf-8").read()
+    listed = re.findall(r'"([a-z]+)"', src.split("CLASS_LIST", 1)[1].split(";", 1)[0])
+    for cid in set(listed) ^ set(classes):
+        err(f"classes: '{cid}' is {'listed in index.js but has no file' if cid in listed else 'a file that index.js does not list'}")
+    for cid, k in classes.items():
+        where = f"classes/{cid}"
+        if k.get("id") != cid:
+            err(f"{where}: id is '{k.get('id')}'")
+        for a in k.get("abilities", []):
+            if not (isinstance(a.get("name"), list) and len(a["name"]) == 2 and all(a["name"])):
+                err(f"{where}: ability {a.get('id')} needs an English and a French name")
+            if a.get("how") not in ("trainer", "quest", "talent", "book", "start", "other"):
+                err(f"{where}: ability {a.get('id')} has an unknown 'how' {a.get('how')!r}")
+            if a.get("tree") and a["tree"] not in k.get("trees", {}):
+                err(f"{where}: ability {a.get('id')} names unknown tree {a['tree']}")
+        for q in k.get("quests", []):
+            if q.get("faction") not in ("alliance", "horde", "both"):
+                err(f"{where}: quest {q.get('id')} faction {q.get('faction')!r}")
+        for t in k.get("trainers", []):
+            if t.get("faction") not in ("alliance", "horde", "both") or t.get("kind") not in ("class", "pet", "portal", "demon"):
+                err(f"{where}: trainer {t.get('name')} has a bad faction or kind")
+    return classes
+
+
 def main():
     catalog = js_object(os.path.join(ROOT, "data", "catalog.js"))
     ids = [e["id"] for s in catalog["sections"] for e in s["entries"]]
@@ -435,13 +481,14 @@ def main():
             err(f"maps.js has a layout for '{did}', which isn't in the catalog")
     camping = check_camping(index, {d["id"]: d for d in all_en})
     profs = check_professions(index, {d["id"]: d for d in all_en})
+    classes = check_classes(index)
 
     # local asset copies (see tools/fetch-assets.py)
     icon_dir = os.path.join(ROOT, "assets", "icons")
     if os.path.isdir(icon_dir):
         classes_js = io.open(os.path.join(ROOT, "js", "classes.js"), encoding="utf-8").read()
         class_icons = set(re.findall(r'"((?:classicon|ability|spell)_[a-z0-9_]+)"', classes_js))
-        for name in sorted(icon_names(*all_en) | class_icons | (camp_icons(camping) if camping else set()) | prof_icons(profs)):
+        for name in sorted(icon_names(*all_en) | class_icons | (camp_icons(camping) if camping else set()) | prof_icons(profs) | class_ability_icons(classes)):
             if not os.path.exists(os.path.join(icon_dir, f"{name}.jpg")):
                 err(f"icon '{name}' has not been downloaded (run: python tools/fetch-assets.py)")
         for did, L in layouts.items():

@@ -789,3 +789,37 @@ select.sel:disabled { opacity: .45; cursor: not-allowed; }
 .badge.spec { color: #e8b84a; border-color: #6b5320; }
 .node-table td { vertical-align: middle; }
 .rname.q-common { color: var(--text); }
+
+/* ---------- classes page ---------- */
+.cls-title { display: inline-flex; align-items: center; gap: 14px; }
+.cls-title .wicon { width: 56px; height: 56px; }
+.prof-tabs a svg { width: 18px; height: 18px; margin-left: 4px; }
+.prof-tabs a[style*="--cc"].on { border-color: var(--cc); }
+.lvl-badge { display: inline-block; min-width: 30px; text-align: center; padding: 2px 6px; border-radius: 5px; background: rgba(255,255,255,.07); color: var(--gold-hi); font: 700 13px var(--f-body); }
+.ability-table .arow { cursor: pointer; }
+.ability-table .arow.open td { background: rgba(232,184,74,.07); }
+.ability-table tr.detail td { background: rgba(0,0,0,.4); padding: 10px 16px; }
+.adetail p { margin: 0 0 6px; font-size: 13.5px; }
+.badge.low { color: #9fb3c8; border-color: #3d5266; }
+.tr-head { margin: 14px 0 6px; font-size: 15px; }
+.trainer-table td { font-size: 13px; }
+.master-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 16px; }
+.master { padding: 16px 18px; }
+.master header { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.master h3 { margin: 0; }
+.master p { font-size: 13.5px; margin: 6px 0 10px; }
+.teach-list { margin: 0; padding-left: 18px; display: grid; gap: 3px; font-size: 14px; }
+.teach-list li.dim { opacity: .35; }
+.matrix th, .matrix td { text-align: center; }
+.matrix td:first-child { text-align: left; color: var(--text); white-space: nowrap; }
+.tick-cell { color: #8fe070; font-weight: 700; }
+@media (max-width: 720px) {
+  .ability-table thead { display: none; }
+  .ability-table, .ability-table tbody { display: block; }
+  .ability-table tr.arow { display: grid; grid-template-columns: 44px 1fr; gap: 4px 10px; padding: 8px 10px; margin-bottom: 6px; background: rgba(0,0,0,.28); border: 1px solid #251d14; border-radius: 8px; }
+  .ability-table tr.arow td { display: block; padding: 0; background: none !important; border: 0 !important; border-radius: 0 !important; }
+  .ability-table tr.arow td.hide-sm { display: none; }
+  .ability-table tr.arow td.src-cell { grid-column: 2; }
+  .ability-table tr.detail { display: block; margin: -4px 0 8px; }
+  .ability-table tr.detail td { display: block; }
+}
