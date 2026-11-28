@@ -960,8 +960,10 @@
     const facLabel = (f) => (f === "both" ? "" : ` ${factionPill(f === "alliance" ? "Alliance" : "Horde")}`);
 
     /* ---- source text: one line for the table, full list for the detail row ---- */
+    // with a faction picked, the other faction's vendors and quests are left out
+    const srcs = (r) => (st.fac ? r.sources.filter((x) => !x.faction || x.faction === "both" || x.faction === st.fac) : r.sources);
     function srcSummary(r) {
-      const s = r.sources;
+      const s = srcs(r);
       if (!s.length) return `<span class="faint">${t("prof.src.unknown")}</span>`;
       const first = s[0], rest = s.length - 1;
       let h;
@@ -975,7 +977,7 @@
       return h + (rest ? `<div class="faint">${t("prof.alsoOther", { n: rest })}</div>` : "");
     }
     function srcDetail(r) {
-      const s = r.sources;
+      const s = srcs(r);
       if (!s.length) return `<p class="faint">${t("prof.src.unknownLong")}</p>`;
       const vendors = s.filter((x) => x.type === "vendor");
       let h = "";
@@ -1002,9 +1004,10 @@
 
     // filter state (the skill box is remembered in this browser)
     let saved = ""; try { saved = localStorage.getItem("codex-skill:" + pid) || ""; } catch (e) { /* storage blocked */ }
-    const st = { q: "", skill: saved, kind: "", buff: "", src: "", isNew: false, oven: false, sort: "learn", dir: 1, open: new Set() };
+    let savedFac = ""; try { savedFac = localStorage.getItem("codex-faction") || ""; } catch (e) { /* storage blocked */ }
+    const st = { q: "", skill: saved, fac: ["alliance", "horde"].includes(savedFac) ? savedFac : "", kind: "", buff: "", src: "", isNew: false, oven: false, sort: "learn", dir: 1, open: new Set() };
     const buffKeys = [...new Set(P.recipes.map((r) => r.effect.buff && r.effect.buff[1]).filter(Boolean))].filter((k) => k !== "multi");
-    const srcType = (r) => (r.sources.length ? r.sources.map((s) => (s.type === "questUnknown" ? "quest" : s.type === "object" ? "drop" : s.type)) : ["unknown"]);
+    const srcType = (r) => (srcs(r).length ? srcs(r).map((s) => (s.type === "questUnknown" ? "quest" : s.type === "object" ? "drop" : s.type)) : ["unknown"]);
 
     app.innerHTML = `<div class="wrap fade-in prof-page">
       <section class="hero finder-hero">
@@ -1039,6 +1042,7 @@
           <select class="sel" id="rsrc" aria-label="${esc(t("prof.source"))}"><option value="">${t("prof.source.all")}</option>${["trainer", "vendor", "drop", "quest", "start", "unknown"].map((k) => `<option value="${k}">${t("prof.source." + k)}</option>`).join("")}</select>
           <button type="button" class="btn ghost toggle" id="rnew" aria-pressed="false">${t("prof.onlyNew")}</button>
           <button type="button" class="btn ghost toggle" id="roven" aria-pressed="false">${t("prof.onlyOven")}</button>
+          <div class="fac-pick" role="group" aria-label="${esc(t("prof.faction"))}" title="${esc(t("prof.factionTip"))}">${[["", t("prof.fac.both")], ["alliance", t("faction.Alliance")], ["horde", t("faction.Horde")]].map(([k, label]) => `<button type="button" data-fac="${k}" class="${k || "both"}" aria-pressed="${st.fac === k}">${esc(label)}</button>`).join("")}</div>
         </div>
         <p class="loot-note" style="margin:0 2px 8px">${t("prof.legend")}</p>
         <div class="table-scroll"><table class="loot-table recipe-table">
@@ -1073,9 +1077,10 @@
         if (st.src && !srcType(r).includes(st.src)) return false;
         if (st.isNew && !r.new) return false;
         if (st.oven && !r.oven) return false;
+        if (st.fac && r.sources.length && !srcs(r).length) return false;   // only the other faction can get it
         if (q) {
           const hay = [L2(r.name), r.name[0], ...r.reagents.map(([id]) => reagName(id)), r.effect.buffText ? L2(r.effect.buffText) : "", r.effect.text ? L2(r.effect.text) : "",
-            ...r.sources.flatMap((s) => [s.npc && npcName(s.npc), s.zone && zoneName(s.zone), s.quest && L2(P.quests[s.quest]), ...(s.mobs || []).flatMap((m) => [npcName(m.npc), zoneName(m.zone)])])].join(" ").toLowerCase();
+            ...srcs(r).flatMap((s) => [s.npc && npcName(s.npc), s.zone && zoneName(s.zone), s.quest && L2(P.quests[s.quest]), ...(s.mobs || []).flatMap((m) => [npcName(m.npc), zoneName(m.zone)])])].join(" ").toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -1105,6 +1110,12 @@
     on("rkind", "change", (e) => { st.kind = e.target.value; draw(); });
     on("rbuff", "change", (e) => { st.buff = e.target.value; draw(); });
     on("rsrc", "change", (e) => { st.src = e.target.value; draw(); });
+    app.querySelectorAll(".fac-pick [data-fac]").forEach((b) => (b.onclick = () => {
+      st.fac = b.dataset.fac;
+      try { localStorage.setItem("codex-faction", st.fac); } catch (err) { /* storage blocked */ }
+      app.querySelectorAll(".fac-pick [data-fac]").forEach((x) => x.setAttribute("aria-pressed", x.dataset.fac === st.fac));
+      draw();
+    }));
     ["rnew", "roven"].forEach((id) => on(id, "click", (e) => { const k = id === "rnew" ? "isNew" : "oven"; st[k] = !st[k]; e.currentTarget.setAttribute("aria-pressed", st[k]); draw(); }));
     app.querySelectorAll(".recipe-table th[data-sort]").forEach((th) => (th.onclick = () => { if (st.sort === th.dataset.sort) st.dir *= -1; else { st.sort = th.dataset.sort; st.dir = 1; } draw(); }));
     const toggle = (row) => { const id = +row.dataset.r; st.open.has(id) ? st.open.delete(id) : st.open.add(id); draw(); };

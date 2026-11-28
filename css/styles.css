@@ -775,3 +775,10 @@ select.sel:disabled { opacity: .45; cursor: not-allowed; }
   .recipe-table tr.detail td { display: block; border-radius: 0 0 8px 8px; }
   .src-cell { min-width: 0; }
 }
+.fac-pick { display: inline-flex; border: 1px solid #3a2e20; border-radius: 8px; overflow: hidden; }
+.fac-pick button { padding: 8px 12px; background: rgba(0,0,0,.45); border: 0; border-left: 1px solid #3a2e20; color: var(--text-dim); font: 13px var(--f-ui); cursor: pointer; }
+.fac-pick button:first-child { border-left: 0; }
+.fac-pick button:hover { color: var(--text); }
+.fac-pick button.both[aria-pressed="true"] { color: var(--gold-hi); background: rgba(232,184,74,.14); }
+.fac-pick button.alliance[aria-pressed="true"] { color: #fff; background: var(--alliance); }
+.fac-pick button.horde[aria-pressed="true"] { color: #fff; background: var(--horde); }
