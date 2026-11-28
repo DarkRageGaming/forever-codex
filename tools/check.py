@@ -13,6 +13,7 @@ Checks:
     coordinates are inside the image, and every boss and step has a position
   * local copies of icons and map images exist (once assets/ has been downloaded)
   * data/camping.js (Campfires page) matches its French twin and points at real dungeons and bosses
+  * data/professions/*.js (Professions page): every NPC, quest, zone and reagent it names has an English and French name
 """
 import io
 import json
@@ -319,6 +320,76 @@ def check_camping(index, guides):
     return en
 
 
+# icons the Professions page draws itself (the tab row; see PROF_LIST in js/app.js)
+PROF_TAB_ICONS = {"inv_misc_food_15", "trade_fishing", "spell_holy_sealofsacrifice", "trade_alchemy", "trade_blacksmithing",
+                  "trade_engraving", "trade_engineering", "trade_herbalism", "inv_misc_armorkit_17", "trade_mining",
+                  "inv_misc_pelt_wolf_01", "trade_tailoring", "inv_misc_questionmark"}
+
+
+def prof_icons(profs):
+    names = set(PROF_TAB_ICONS)
+    for p in profs.values():
+        names.add(p.get("icon"))
+        names |= {r.get("icon") for r in p.get("recipes", [])}
+        names |= {v[2] for v in p.get("reagents", {}).values() if len(v) > 2}
+    return {n for n in names if n}
+
+
+def load_professions():
+    folder = os.path.join(ROOT, "data", "professions")
+    if not os.path.isdir(folder):
+        return {}
+    return {f[:-3]: js_object(os.path.join(folder, f)) for f in sorted(os.listdir(folder)) if f.endswith(".js")}
+
+
+def check_professions(index, guides):
+    """data/professions/<id>.js: every reference resolves, every name has an English and a French form."""
+    profs = load_professions()
+    for pid, p in profs.items():
+        where = f"professions/{pid}"
+        if f'src="data/professions/{pid}.js"' not in index:
+            err(f"index.html doesn't load data/professions/{pid}.js")
+        if p.get("id") != pid:
+            err(f"{where}: id is '{p.get('id')}'")
+        for lang in ("en", "fr"):
+            if lang not in p.get("text", {}):
+                err(f"{where}: no '{lang}' text")
+        if set(p["text"]["en"]) != set(p["text"].get("fr", {})):
+            err(f"{where}: English and French text have different keys")
+        zones, npcs, quests, reag = p.get("zones", {}), p.get("npcs", {}), p.get("quests", {}), p.get("reagents", {})
+        for z, v in zones.items():
+            if "d" in v and v["d"] not in guides:
+                err(f"{where}: zone {z} points at unknown guide '{v['d']}'")
+        ids = set()
+        for r in p.get("recipes", []):
+            rw = f"{where}: recipe {r.get('id')} '{(r.get('name') or ['?'])[0]}'"
+            if r.get("id") in ids:
+                err(f"{rw} listed twice")
+            ids.add(r.get("id"))
+            if not (isinstance(r.get("name"), list) and len(r["name"]) == 2 and all(r["name"])):
+                err(f"{rw} needs an English and a French name")
+            if not r.get("icon"):
+                err(f"{rw} has no icon")
+            if not (isinstance(r.get("colors"), list) and len(r["colors"]) == 4):
+                err(f"{rw} needs 4 skill-up colours")
+            for rid, n in r.get("reagents", []):
+                if str(rid) not in reag:
+                    err(f"{rw} uses reagent {rid}, which has no name")
+            for s in r.get("sources", []):
+                t = s.get("type")
+                if t not in ("vendor", "drop", "quest", "object", "trainer", "start", "questUnknown"):
+                    err(f"{rw} has an unknown source type '{t}'")
+                for z in [s.get("zone")] + [m.get("zone") for m in s.get("mobs", [])]:
+                    if z and str(z) not in zones:
+                        err(f"{rw} names zone {z}, which has no name")
+                for n in [s.get("npc")] + [m.get("npc") for m in s.get("mobs", [])]:
+                    if n and str(n) not in npcs:
+                        err(f"{rw} names NPC {n}, which has no name")
+                if t == "quest" and str(s.get("quest")) not in quests:
+                    err(f"{rw} names quest {s.get('quest')}, which has no name")
+    return profs
+
+
 def main():
     catalog = js_object(os.path.join(ROOT, "data", "catalog.js"))
     ids = [e["id"] for s in catalog["sections"] for e in s["entries"]]
@@ -355,13 +426,14 @@ def main():
         if did not in ids:
             err(f"maps.js has a layout for '{did}', which isn't in the catalog")
     camping = check_camping(index, {d["id"]: d for d in all_en})
+    profs = check_professions(index, {d["id"]: d for d in all_en})
 
     # local asset copies (see tools/fetch-assets.py)
     icon_dir = os.path.join(ROOT, "assets", "icons")
     if os.path.isdir(icon_dir):
         classes_js = io.open(os.path.join(ROOT, "js", "classes.js"), encoding="utf-8").read()
         class_icons = set(re.findall(r'"((?:classicon|ability|spell)_[a-z0-9_]+)"', classes_js))
-        for name in sorted(icon_names(*all_en) | class_icons | (camp_icons(camping) if camping else set())):
+        for name in sorted(icon_names(*all_en) | class_icons | (camp_icons(camping) if camping else set()) | prof_icons(profs)):
             if not os.path.exists(os.path.join(icon_dir, f"{name}.jpg")):
                 err(f"icon '{name}' has not been downloaded (run: python tools/fetch-assets.py)")
         for did, L in layouts.items():

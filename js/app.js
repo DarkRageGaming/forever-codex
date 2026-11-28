@@ -187,7 +187,7 @@
         <div class="eyebrow">${t("home.eyebrow")}</div>
         <h1>${t("home.title")}</h1>
         <p>${t("home.lead")}</p>
-        <div class="hero-cta"><a class="btn" href="#/loot">${UI.loot} ${t("finder.cta")}</a><a class="btn ghost" href="#/camp">${UI.fire} ${t("camp.cta")}</a></div>
+        <div class="hero-cta"><a class="btn" href="#/loot">${UI.loot} ${t("finder.cta")}</a><a class="btn ghost" href="#/camp">${UI.fire} ${t("camp.cta")}</a><a class="btn ghost" href="#/prof/cooking">${UI.prof} ${t("prof.cta")}</a></div>
       </section>`;
     C.sections.forEach((sec) => {
       const ready = sec.entries.filter((e) => has(e.id));
@@ -910,13 +910,216 @@
     }));
   }
 
+  /* =========================================================
+     PROFESSIONS: one page per profession (Cooking first)
+     ========================================================= */
+  const PROFS = window.PROFESSIONS || {};
+  // every trade the page will cover, in display order; ones without data show as "coming soon"
+  const PROF_LIST = [
+    ["cooking", "inv_misc_food_15"], ["fishing", "trade_fishing"], ["first-aid", "spell_holy_sealofsacrifice"],
+    ["alchemy", "trade_alchemy"], ["blacksmithing", "trade_blacksmithing"], ["enchanting", "trade_engraving"],
+    ["engineering", "trade_engineering"], ["herbalism", "trade_herbalism"], ["leatherworking", "inv_misc_armorkit_17"],
+    ["mining", "trade_mining"], ["skinning", "inv_misc_pelt_wolf_01"], ["tailoring", "trade_tailoring"]
+  ];
+  const L2 = (pair) => (Array.isArray(pair) ? (lang() === "fr" && pair[1]) || pair[0] : pair);
+  /** 15157 copper -> "1g 51s 57c" with coin colours */
+  function money(c) {
+    if (!c) return "";
+    const g = Math.floor(c / 10000), s = Math.floor((c % 10000) / 100), cu = c % 100;
+    return `<span class="money">${g ? `<span class="mg">${g}g</span>` : ""}${s ? `<span class="ms">${s}s</span>` : ""}${cu ? `<span class="mc">${cu}c</span>` : ""}</span>`;
+  }
+  const SKILL_COL = ["orange", "yellow", "green", "grey"];
+  /** colour a recipe has for someone at this skill: "red" (can't learn yet), orange, yellow, green or grey */
+  function skillColour(r, skill) {
+    if (skill < r.learn) return "red";
+    const c = r.colors;
+    if (c[1] && skill < c[1]) return "orange";
+    if (c[2] && skill < c[2]) return "yellow";
+    if (c[3] && skill < c[3]) return "green";
+    return "grey";
+  }
+
+  function profession(pid) {
+    applyTheme("fire");
+    setNav("__prof");
+    if (mapApi) { mapApi.stop(); mapApi = null; }
+    if (!pid || !PROFS[pid]) pid = "cooking";
+    const P = PROFS[pid];
+    if (!P) return notFound();
+    const T = (lang() === "fr" && P.text.fr) || P.text.en;
+    const zoneName = (z) => { const v = P.zones[z]; if (!v) return ""; if (v.d) return has(v.d) ? data(v.d).name : ""; return lang() === "fr" ? v.fr : v.en; };
+    const zoneHtml = (z) => { const v = P.zones[z]; if (!v) return ""; return v.d && has(v.d) ? `<a href="#/d/${v.d}/overview">${esc(zoneName(z))}</a>` : esc(zoneName(z)); };
+    const npcName = (id) => L2(P.npcs[id]) || "?";
+    /** a mob in a dungeon we have a guide for links to its boss page when it is a boss there */
+    const mobHtml = (m) => {
+      const v = P.zones[m.zone], en = (P.npcs[m.npc] || [])[0];
+      const b = v && v.d && has(v.d) && arr(EN[v.d].bosses).find((x) => x.name === en);
+      return b ? `<a href="#/d/${v.d}/bosses/${esc(b.id)}">${esc(npcName(m.npc))}</a>` : esc(npcName(m.npc));
+    };
+    const reagName = (id) => L2((P.reagents[id] || []).slice(0, 2)) || "?";
+    const facLabel = (f) => (f === "both" ? "" : ` ${factionPill(f === "alliance" ? "Alliance" : "Horde")}`);
+
+    /* ---- source text: one line for the table, full list for the detail row ---- */
+    function srcSummary(r) {
+      const s = r.sources;
+      if (!s.length) return `<span class="faint">${t("prof.src.unknown")}</span>`;
+      const first = s[0], rest = s.length - 1;
+      let h;
+      if (first.type === "trainer") h = t("prof.src.trainer");
+      else if (first.type === "start") h = t("prof.src.start");
+      else if (first.type === "questUnknown") h = t("prof.src.questUnknown");
+      else if (first.type === "vendor") { const vs = s.filter((x) => x.type === "vendor"); h = `<b>${t("prof.src.vendor")}</b> ${esc(npcName(first.npc))}${first.zone ? `, ${esc(zoneName(first.zone))}` : ""}${vs.length > 1 ? ` <span class="faint">${t("prof.more", { n: vs.length - 1 })}</span>` : ""}`; return h + (s.length > vs.length ? `<div class="faint">${t("prof.alsoOther", { n: s.length - vs.length })}</div>` : ""); }
+      else if (first.type === "drop") { const m = first.mobs[0]; h = `<b>${t("prof.src.drop")}</b> ${esc(npcName(m.npc))}${m.zone ? `, ${esc(zoneName(m.zone))}` : ""}${m.pct ? ` <span class="faint">${esc(m.pct)}%</span>` : ""}${first.mobs.length + first.more > 1 ? ` <span class="faint">${t("prof.more", { n: first.mobs.length - 1 + first.more })}</span>` : ""}`; }
+      else if (first.type === "quest") h = `<b>${t("prof.src.quest")}</b> ${esc(L2(P.quests[first.quest]))}`;
+      else if (first.type === "object") h = `<b>${t("prof.src.object")}</b> ${esc(zoneName(first.zone))}`;
+      return h + (rest ? `<div class="faint">${t("prof.alsoOther", { n: rest })}</div>` : "");
+    }
+    function srcDetail(r) {
+      const s = r.sources;
+      if (!s.length) return `<p class="faint">${t("prof.src.unknownLong")}</p>`;
+      const vendors = s.filter((x) => x.type === "vendor");
+      let h = "";
+      if (s.some((x) => x.type === "start")) h += `<p>${t("prof.src.startLong")}</p>`;
+      if (s.some((x) => x.type === "trainer")) h += `<p>${t("prof.src.trainerLong")}</p>`;
+      if (vendors.length) h += `<h5>${t("prof.src.vendors")}</h5><ul class="src-list">${vendors.map((v) => `<li><span>${esc(npcName(v.npc))}${facLabel(v.faction)}</span><span class="faint">${v.zone ? esc(zoneName(v.zone)) : t("prof.src.campBot")}</span><span>${v.favor ? esc(t("prof.favor", { n: v.favor })) : v.cost ? money(v.cost) : `<span class="faint">${t("prof.noPrice")}</span>`}${v.limited ? ` <span class="faint">${t("prof.limited")}</span>` : ""}</span></li>`).join("")}</ul>`;
+      s.filter((x) => x.type === "drop").forEach((d) => {
+        h += `<h5>${t("prof.src.drops")}</h5><ul class="src-list">${d.mobs.map((m) => `<li><span>${mobHtml(m)}${m.elite ? ` <span class="faint">${t(m.elite === 1 ? "prof.elite" : "prof.rare")}</span>` : ""}</span><span class="faint">${m.zone ? zoneHtml(m.zone) : ""}${m.lvl ? ` · ${esc(t("prof.lvl", { n: m.lvl }))}` : ""}</span><span>${m.pct != null ? `${esc(m.pct)}%` : ""}</span></li>`).join("")}</ul>${d.more ? `<p class="faint">${t("prof.moreMobs", { n: d.more })}</p>` : ""}`;
+      });
+      const qs = s.filter((x) => x.type === "quest");
+      if (qs.length) h += `<h5>${t("prof.src.quests")}</h5><ul class="src-list">${qs.map((q) => `<li><span>${esc(L2(P.quests[q.quest]))}${facLabel(q.faction)}</span><span class="faint">${esc(t("prof.questLvl", { n: q.level, m: q.minLevel }))}</span><span></span></li>`).join("")}</ul>`;
+      s.filter((x) => x.type === "object").forEach((o) => (h += `<h5>${t("prof.src.object")}</h5><p>${esc(L2(o.name))}, ${zoneHtml(o.zone)}</p>`));
+      if (s.some((x) => x.type === "questUnknown")) h += `<p class="faint">${t("prof.src.questUnknownLong")}</p>`;
+      return h;
+    }
+    const effectHtml = (e) => {
+      const base = e.hp || e.mp ? t(e.hp && e.mp ? "prof.restoreBoth" : e.hp ? "prof.restoreHp" : "prof.restoreMp", { hp: e.hp, mp: e.mp, s: e.sec }) : "";
+      if (e.buffText) return `<span class="buffv">${esc(L2(e.buffText))}</span>${base ? `<div class="faint">${esc(base)}</div>` : ""}`;
+      if (e.text) return `<span class="etext">${esc(L2(e.text))}</span>`;
+      return `<span class="faint">${esc(base)}</span>`;
+    };
+    const colours = (r) => `<span class="skc"><b class="sk-learn" title="${esc(t("prof.learnAt"))}">${r.learn}</b>${r.colors.map((v, i) => (v && !(i === 0 && v === r.learn) ? `<i class="sk-${SKILL_COL[i]}" title="${esc(t("prof.col." + SKILL_COL[i]))}">${v}</i>` : "")).join("")}</span>`;
+    const reagents = (r) => `<span class="reag">${r.reagents.map(([id, n]) => `<span class="rg" title="${esc(`${n} × ${reagName(id)}`)}">${gicon((P.reagents[id] || [])[2] || "inv_misc_questionmark", "sm")}${n > 1 ? `<b>${n}</b>` : ""}</span>`).join("")}</span>`;
+
+    // filter state (the skill box is remembered in this browser)
+    let saved = ""; try { saved = localStorage.getItem("codex-skill:" + pid) || ""; } catch (e) { /* storage blocked */ }
+    const st = { q: "", skill: saved, kind: "", buff: "", src: "", isNew: false, oven: false, sort: "learn", dir: 1, open: new Set() };
+    const buffKeys = [...new Set(P.recipes.map((r) => r.effect.buff && r.effect.buff[1]).filter(Boolean))].filter((k) => k !== "multi");
+    const srcType = (r) => (r.sources.length ? r.sources.map((s) => (s.type === "questUnknown" ? "quest" : s.type === "object" ? "drop" : s.type)) : ["unknown"]);
+
+    app.innerHTML = `<div class="wrap fade-in prof-page">
+      <section class="hero finder-hero">
+        <div class="eyebrow">${t("prof.eyebrow")}</div>
+        <h1>${esc(T.name)}</h1>
+        <p>${esc(T.lead)}</p>
+      </section>
+      <nav class="prof-tabs" aria-label="${esc(t("nav.prof"))}">${PROF_LIST.map(([id, icon]) => PROFS[id]
+        ? `<a href="#/prof/${id}" class="${id === pid ? "on" : ""}" aria-current="${id === pid ? "page" : "false"}">${gicon(icon, "sm")}<span>${esc(t("prof.name." + id))}</span></a>`
+        : `<span class="soon" title="${esc(t("prof.soon"))}">${gicon(icon, "sm")}<span>${esc(t("prof.name." + id))}</span></span>`).join("")}</nav>
+      <div class="glance-row" style="margin-top:18px">${T.glance.map((g) => `<div class="glance"><span class="v">${esc(g.v)}</span><span class="k">${esc(g.k)}</span><span class="n">${esc(g.n)}</span></div>`).join("")}</div>
+
+      <div class="grid-2" style="margin-top:20px">
+        <section class="frame panel corners">
+          <h2>${t("prof.ranks")}</h2>
+          <ol class="rank-list">${T.ranks.map((k) => `<li><span class="rank-range">${esc(k.range)}</span><div><h3>${esc(k.name)}</h3><p>${esc(k.how)}</p></div></li>`).join("")}</ol>
+        </section>
+        <section class="frame panel">
+          <h2>${t("prof.changes")}</h2>
+          <ul class="list-tips">${T.changes.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+          <div class="perk-list" style="margin-top:16px">${T.perks.map((p) => `<div class="perk"><h3>${esc(p.name)}</h3><p>${esc(p.text)}</p></div>`).join("")}</div>
+        </section>
+      </div>
+
+      <div class="section-title"><h2>${t("prof.recipes")}</h2><span class="count" id="rcount"></span></div>
+      <section class="frame panel">
+        <div class="loot-filters">
+          <label class="search">${UI.search}<input id="rq" type="search" placeholder="${esc(t("prof.search"))}" aria-label="${esc(t("prof.search"))}"></label>
+          <span class="lvl"><span>${t("prof.mySkill")}</span><input class="num" id="rskill" type="number" min="1" max="${P.maxSkill}" inputmode="numeric" value="${esc(st.skill)}" placeholder="—" aria-label="${esc(t("prof.mySkill"))}"></span>
+          <select class="sel" id="rkind" aria-label="${esc(t("prof.kind"))}"><option value="">${t("prof.kind.all")}</option>${["food", "drink", "camp"].map((k) => `<option value="${k}">${t("prof.kind." + k)}</option>`).join("")}</select>
+          <select class="sel" id="rbuff" aria-label="${esc(t("prof.buff"))}"><option value="">${t("prof.buff.all")}</option>${buffKeys.map((k) => `<option value="${k}">${t("prof.stat." + k)}</option>`).join("")}</select>
+          <select class="sel" id="rsrc" aria-label="${esc(t("prof.source"))}"><option value="">${t("prof.source.all")}</option>${["trainer", "vendor", "drop", "quest", "start", "unknown"].map((k) => `<option value="${k}">${t("prof.source." + k)}</option>`).join("")}</select>
+          <button type="button" class="btn ghost toggle" id="rnew" aria-pressed="false">${t("prof.onlyNew")}</button>
+          <button type="button" class="btn ghost toggle" id="roven" aria-pressed="false">${t("prof.onlyOven")}</button>
+        </div>
+        <p class="loot-note" style="margin:0 2px 8px">${t("prof.legend")}</p>
+        <div class="table-scroll"><table class="loot-table recipe-table">
+          <thead><tr>
+            <th data-sort="name">${t("prof.col.recipe")} <span class="arr"></span></th>
+            <th data-sort="learn">${t("prof.col.skill")} <span class="arr"></span></th>
+            <th data-sort="level" class="hide-sm">${t("prof.col.level")} <span class="arr"></span></th>
+            <th>${t("prof.col.effect")}</th>
+            <th class="hide-sm">${t("prof.col.reagents")}</th>
+            <th>${t("prof.col.source")}</th>
+          </tr></thead>
+          <tbody id="rbody"></tbody>
+        </table></div>
+        <p class="loot-note">${esc(T.notObtainableNote)} ${P.notObtainable.map((n) => esc(L2(n))).join(", ")}.</p>
+      </section>
+
+      <section class="frame panel" style="margin-top:20px">
+        <h3>${t("ov.sources")}</h3>
+        <p class="faint" style="margin-top:0">${esc(T.sourcesNote)}</p>
+        <ul class="faint" style="margin:0;padding-left:18px;word-break:break-all">${P.text.sources.map((s) => `<li><a href="${esc(s)}" target="_blank" rel="noopener noreferrer">${esc(s.replace(/^https?:\/\/(www\.)?/, ""))}</a></li>`).join("")}</ul>
+        <p class="faint" style="margin:10px 0 0">${esc(t("card.checked", { d: fmtDate(P.lastChecked) }))}</p>
+      </section>
+    </div>`;
+
+    const body = document.getElementById("rbody");
+    const key = (r) => ({ name: L2(r.name), learn: r.learn, level: r.level || 0 })[st.sort];
+    function draw() {
+      const q = st.q.trim().toLowerCase(), skill = parseInt(st.skill, 10) || 0;
+      const list = P.recipes.filter((r) => {
+        if (st.kind && r.kind !== st.kind) return false;
+        if (st.buff && !(r.effect.buff && r.effect.buff[1] === st.buff)) return false;
+        if (st.src && !srcType(r).includes(st.src)) return false;
+        if (st.isNew && !r.new) return false;
+        if (st.oven && !r.oven) return false;
+        if (q) {
+          const hay = [L2(r.name), r.name[0], ...r.reagents.map(([id]) => reagName(id)), r.effect.buffText ? L2(r.effect.buffText) : "", r.effect.text ? L2(r.effect.text) : "",
+            ...r.sources.flatMap((s) => [s.npc && npcName(s.npc), s.zone && zoneName(s.zone), s.quest && L2(P.quests[s.quest]), ...(s.mobs || []).flatMap((m) => [npcName(m.npc), zoneName(m.zone)])])].join(" ").toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      }).sort((a, b) => { const x = key(a), y = key(b); return (typeof x === "string" ? x.localeCompare(y, lang()) : x - y) * st.dir || a.learn - b.learn || L2(a.name).localeCompare(L2(b.name), lang()); });
+      body.innerHTML = list.map((r) => {
+        const col = skill ? skillColour(r, skill) : "";
+        const open = st.open.has(r.id);
+        return `<tr class="row rrow${col ? " c-" + col : ""}${open ? " open" : ""}" data-r="${r.id}" tabindex="0" aria-expanded="${open}">
+          <td><div class="cell-item">${gicon(r.icon)}<div><span class="rname">${esc(L2(r.name))}</span>${r.makes ? ` <span class="faint">×${esc(Array.isArray(r.makes) ? r.makes.join("–") : r.makes)}</span>` : ""}<div class="badges">${r.new ? `<span class="badge new">${t("prof.badge.new")}</span>` : ""}${r.oven ? `<span class="badge oven">${t("prof.badge.oven")}</span>` : ""}${r.event ? `<span class="badge ev">${t("prof.badge.winterveil")}</span>` : ""}</div></div></div></td>
+          <td>${colours(r)}</td>
+          <td class="hide-sm">${r.level ? esc(r.level) : "—"}</td>
+          <td>${effectHtml(r.effect)}</td>
+          <td class="hide-sm">${reagents(r)}</td>
+          <td class="src-cell">${srcSummary(r)}</td>
+        </tr>${open ? `<tr class="detail"><td colspan="6"><div class="rdetail">
+          <div><h5>${t("prof.col.effect")}</h5><p style="margin:0 0 12px">${effectHtml(r.effect)}</p><h5>${t("prof.col.reagents")}</h5><ul class="reag-list">${r.reagents.map(([id, n]) => `<li>${gicon((P.reagents[id] || [])[2] || "inv_misc_questionmark", "xs")}<span>${n} × ${esc(reagName(id))}</span></li>`).join("")}</ul>
+            <p class="faint">${esc(t("prof.detailSkill", { learn: r.learn }))}${r.level ? ` · ${esc(t("prof.detailLevel", { n: r.level }))}` : ""}${r.oven ? ` · ${t("prof.detailOven")}` : ""}</p></div>
+          <div>${srcDetail(r)}</div>
+        </div></td></tr>` : ""}`;
+      }).join("") || `<tr><td colspan="6" class="empty">${t("prof.empty")}</td></tr>`;
+      document.getElementById("rcount").textContent = t("prof.count", { n: list.length, total: P.recipes.length });
+      app.querySelectorAll(".recipe-table th[data-sort] .arr").forEach((a) => (a.textContent = a.parentElement.dataset.sort === st.sort ? (st.dir > 0 ? "▲" : "▼") : ""));
+    }
+    const on = (id, ev, fn) => document.getElementById(id).addEventListener(ev, fn);
+    on("rq", "input", (e) => { st.q = e.target.value; draw(); });
+    on("rskill", "input", (e) => { st.skill = e.target.value; try { localStorage.setItem("codex-skill:" + pid, st.skill); } catch (err) { /* storage blocked */ } draw(); });
+    on("rkind", "change", (e) => { st.kind = e.target.value; draw(); });
+    on("rbuff", "change", (e) => { st.buff = e.target.value; draw(); });
+    on("rsrc", "change", (e) => { st.src = e.target.value; draw(); });
+    ["rnew", "roven"].forEach((id) => on(id, "click", (e) => { const k = id === "rnew" ? "isNew" : "oven"; st[k] = !st[k]; e.currentTarget.setAttribute("aria-pressed", st[k]); draw(); }));
+    app.querySelectorAll(".recipe-table th[data-sort]").forEach((th) => (th.onclick = () => { if (st.sort === th.dataset.sort) st.dir *= -1; else { st.sort = th.dataset.sort; st.dir = 1; } draw(); }));
+    const toggle = (row) => { const id = +row.dataset.r; st.open.has(id) ? st.open.delete(id) : st.open.add(id); draw(); };
+    body.addEventListener("click", (e) => { if (e.target.closest("a")) return; const row = e.target.closest("tr.rrow"); if (row) toggle(row); });
+    body.addEventListener("keydown", (e) => { if (e.key !== "Enter" && e.key !== " ") return; const row = e.target.closest("tr.rrow"); if (row) { e.preventDefault(); toggle(row); const again = body.querySelector(`tr.rrow[data-r="${row.dataset.r}"]`); if (again) again.focus(); } });
+    draw();
+  }
+
   function notFound() {
     app.innerHTML = `<div class="wrap"><div class="frame panel empty" style="margin-top:40px">${t("notFound")} <a href="#/">${t("backHome")}</a></div></div>`;
   }
 
   /* ---------- nav, static text, language toggle ---------- */
   const topnav = document.getElementById("topnav");
-  // One "Dungeons" menu that opens a panel of every guide, grouped by level, plus the Loot Finder and Campfires links.
+  // One "Dungeons" menu that opens a panel of every guide, grouped by level, plus the Loot Finder, Campfires and Professions links.
   const NAV_BANDS = [[0, 24], [24, 40], [40, 99]];
   function buildNav() {
     const groups = C.sections.map((s) => {
@@ -935,7 +1138,8 @@
     }).join("");
     topnav.innerHTML = `<div class="nav-menu"><button type="button" class="nav-menu-btn" aria-expanded="false" aria-haspopup="true">${esc(t("section.dungeons"))}<span class="caret" aria-hidden="true"></span></button><div class="nav-panel">${groups}</div></div>` +
       `<a href="#/loot" data-id="__finder" class="nav-finder">${UI.loot}${t("nav.finder")}</a>` +
-      `<a href="#/camp" data-id="__camp" class="nav-finder">${UI.fire}${t("nav.camp")}</a>`;
+      `<a href="#/camp" data-id="__camp" class="nav-finder">${UI.fire}${t("nav.camp")}</a>` +
+      `<a href="#/prof/cooking" data-id="__prof" class="nav-finder">${UI.prof}${t("nav.prof")}</a>`;
     topnav.setAttribute("aria-label", t("section.dungeons"));
     const btn = topnav.querySelector(".nav-menu-btn");
     btn.onclick = (ev) => { ev.stopPropagation(); const o = topnav.classList.toggle("menu-open"); btn.setAttribute("aria-expanded", o); };
@@ -978,6 +1182,7 @@
     if (parts[0] === "d" && parts[1]) dungeon(parts[1], parts[2] || "overview", parts[3]);
     else if (parts[0] === "loot") finder(new URLSearchParams(query || ""));
     else if (parts[0] === "camp") camp();
+    else if (parts[0] === "prof") profession(parts[1]);
     else home();
   }
   function route() {

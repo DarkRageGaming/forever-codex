@@ -38,6 +38,7 @@ def wanted():
     camp = os.path.join(ROOT, "data", "camping.js")  # Campfires page: profession and class-buff icons
     if os.path.exists(camp):
         icons |= check.camp_icons(check.js_object(camp))
+    icons |= check.prof_icons(check.load_professions())  # Professions page: recipe, reagent and tab icons
     layouts = check.js_object(os.path.join(ROOT, "data", "maps.js"))
     maps = {os.path.basename(L["image"].split("?")[0]): L["image"] for L in layouts.values() if L.get("image")}
     return sorted(icons), maps
