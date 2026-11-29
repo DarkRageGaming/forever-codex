@@ -919,7 +919,7 @@
   /** each profession's data file is loaded the first time its page opens */
   function loadProfession(pid, done) {
     const el = document.createElement("script");
-    el.src = `data/professions/${pid}.js`;
+    el.src = `data/professions/${pid}.js?v=${window.CODEX_BUILD || ""}`;
     el.onload = done;
     el.onerror = () => { app.innerHTML = `<div class="wrap"><div class="frame panel empty" style="margin-top:40px">${t("prof.loadFailed")}</div></div>`; };
     document.head.appendChild(el);
@@ -1206,7 +1206,7 @@
   const WM = window.WEAPON_MASTERS || null;
   function loadClassData(cid, done) {
     const el = document.createElement("script");
-    el.src = `data/classes/${cid}.js`;
+    el.src = `data/classes/${cid}.js?v=${window.CODEX_BUILD || ""}`;
     el.onload = done;
     el.onerror = () => { app.innerHTML = `<div class="wrap"><div class="frame panel empty" style="margin-top:40px">${t("cls.loadFailed")}</div></div>`; };
     document.head.appendChild(el);

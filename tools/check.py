@@ -449,7 +449,7 @@ def main():
     ids = [e["id"] for s in catalog["sections"] for e in s["entries"]]
     for dup in {i for i in ids if ids.count(i) > 1}:
         err(f"catalog: '{dup}' listed twice")
-    index = io.open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
+    index = re.sub(r"\?v=[0-9a-f]+", "", io.open(os.path.join(ROOT, "index.html"), encoding="utf-8").read())  # ignore stamp.py's version tags
     layouts = js_object(os.path.join(ROOT, "data", "maps.js"))
     if 'src="data/maps.js"' not in index:
         err("index.html doesn't load data/maps.js")

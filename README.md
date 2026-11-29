@@ -20,6 +20,7 @@ Then open http://localhost:8640. This small local server serves the site without
 | `tools/map-editor.html` | Map marker editor. Open http://localhost:8640/tools/map-editor.html, drag the entrance, bosses, labels and route steps into place, then press **Save to maps.js**. The save runs the data checker and is undone automatically if the check fails. Copy is there for pasting by hand |
 | `tools/serve.py` | Local server: serves the site without caching and handles the map editor's saves (only from this computer, only from the editor) |
 | `tools/check.py` | Data checker. Runs automatically before every commit (`git config core.hooksPath tools/hooks`, already set in this copy) |
+| `tools/stamp.py` | Adds a version tag (`?v=<hash>`) to every stylesheet and script link in `index.html`, and writes `js/build.js` with one tag for the files loaded on demand, so browsers fetch fresh copies after a change instead of serving cached ones. The pre-commit hook runs it |
 | `fonts/` | Self-hosted Cinzel, Marcellus and Inter (Fontsource 5.3.0, SIL Open Font License); no Google Fonts |
 | `js/i18n.js` | English/French interface text and the language switch (remembered per browser; `?lang=fr` also works) |
 | `js/art.js` | Real game icons from Blizzard's icon server, drawn over original SVG art used as an offline fallback; banners and boss portraits |
