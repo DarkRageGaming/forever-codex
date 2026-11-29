@@ -1130,7 +1130,9 @@
       return `<div class="gear"><span class="gslot">${esc(head)}</span>${bits.length ? `<div class="gstats">${esc(bits.join(", "))}</div>` : ""}${arr(it.effects).length ? `<div class="etext faint">${esc(it.effects[0])}</div>` : ""}<div class="gfor">${CL.strip(suitOf(it), lang())}</div></div>`;
     };
     const colours = (r) => `<span class="skc"><b class="sk-learn" title="${esc(t("prof.learnAt"))}">${r.learn}</b>${r.colors.map((v, i) => (v && !(i === 0 && v === r.learn) ? `<i class="sk-${SKILL_COL[i]}" title="${esc(t("prof.col." + SKILL_COL[i]))}">${v}</i>` : "")).join("")}</span>`;
-    const reagents = (r) => `<span class="reag">${r.reagents.map(([id, n]) => `<span class="rg" title="${esc(`${n} × ${reagName(id)}`)}">${gicon((P.reagents[id] || [])[2] || "inv_misc_questionmark", "sm")}${n > 1 ? `<b>${n}</b>` : ""}</span>`).join("")}</span>`;
+    const reagents = (r) => `<span class="reag">${r.reagents.map(([id, n]) => `<button type="button" class="rg" data-rg="${id}" title="${esc(`${n} × ${reagName(id)} · ${t("prof.findUses")}`)}">${gicon((P.reagents[id] || [])[2] || "inv_misc_questionmark", "sm")}${n > 1 ? `<b>${n}</b>` : ""}</button>`).join("")}</span>`;
+    // search ignores case and accents ("boeuf" finds "bœuf"/"Bœuf", "epice" finds "épice")
+    const fold = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/œ/g, "oe").replace(/æ/g, "ae").toLowerCase();
 
     // filter state (the skill box is remembered in this browser)
     let saved = ""; try { saved = localStorage.getItem("codex-skill:" + pid) || ""; } catch (e) { /* storage blocked */ }
@@ -1220,7 +1222,7 @@
     const body = document.getElementById("rbody");
     const key = (r) => ({ name: L2(r.name), learn: r.learn, level: r.level || 0 })[st.sort];
     function draw() {
-      const q = st.q.trim().toLowerCase(), skill = parseInt(st.skill, 10) || 0;
+      const words = fold(st.q).split(/[\s,+]+/).filter(Boolean), skill = parseInt(st.skill, 10) || 0;
       const list = P.recipes.filter((r) => {
         if (st.kind && r.kind !== st.kind) return false;
         if (st.buff && !(r.effect && r.effect.buff && r.effect.buff[1] === st.buff)) return false;
@@ -1230,12 +1232,12 @@
         if (st.isNew && !r.new) return false;
         if (st.oven && !r.oven) return false;
         if (st.fac && r.sources.length && !srcs(r).length) return false;   // only the other faction can get it
-        if (q) {
+        if (words.length) {
           const g = gearOf.has(r.id) ? ITEMS[gearOf.get(r.id)].item : null;
-          const hay = [L2(r.name), r.name[0], ...r.reagents.map(([id]) => reagName(id)), r.effect && r.effect.buffText ? L2(r.effect.buffText) : "", r.effect && r.effect.text ? L2(r.effect.text) : "",
+          const hay = fold([L2(r.name), r.name[0], ...r.reagents.flatMap(([id]) => (P.reagents[id] || []).slice(0, 2)), r.effect && r.effect.buffText ? L2(r.effect.buffText) : "", r.effect && r.effect.text ? L2(r.effect.text) : "",
             ...(g ? [g.slot, g.type, ...arr(g.stats), ...arr(g.effects)] : []),
-            ...srcs(r).flatMap((s) => [s.npc && npcName(s.npc), s.zone && zoneName(s.zone), s.quest && L2(P.quests[s.quest]), ...(s.mobs || []).flatMap((m) => [npcName(m.npc), zoneName(m.zone)])])].join(" ").toLowerCase();
-          if (!hay.includes(q)) return false;
+            ...srcs(r).flatMap((s) => [s.npc && npcName(s.npc), s.zone && zoneName(s.zone), s.quest && L2(P.quests[s.quest]), ...(s.mobs || []).flatMap((m) => [npcName(m.npc), zoneName(m.zone)])])].join(" "));
+          if (!words.every((w) => hay.includes(w))) return false;
         }
         return true;
       }).sort((a, b) => { const x = key(a), y = key(b); return (typeof x === "string" ? x.localeCompare(y, lang()) : x - y) * st.dir || a.learn - b.learn || L2(a.name).localeCompare(L2(b.name), lang()); });
@@ -1250,7 +1252,7 @@
           <td class="hide-sm">${reagents(r)}</td>
           <td class="src-cell">${srcSummary(r)}</td>
         </tr>${open ? `<tr class="detail"><td colspan="6"><div class="rdetail">
-          <div><h5>${t("prof.col.effect")}</h5><div style="margin:0 0 12px">${r.gear ? gearHtml(r) : effectHtml(r.effect || {})}</div><h5>${t("prof.col.reagents")}</h5><ul class="reag-list">${r.reagents.map(([id, n]) => `<li>${gicon((P.reagents[id] || [])[2] || "inv_misc_questionmark", "xs")}<span>${n} × ${esc(reagName(id))}</span></li>`).join("")}</ul>
+          <div><h5>${t("prof.col.effect")}</h5><div style="margin:0 0 12px">${r.gear ? gearHtml(r) : effectHtml(r.effect || {})}</div><h5>${t("prof.col.reagents")}</h5><ul class="reag-list">${r.reagents.map(([id, n]) => `<li><button type="button" class="rg-find" data-rg="${id}" title="${esc(t("prof.findUses"))}">${gicon((P.reagents[id] || [])[2] || "inv_misc_questionmark", "xs")}<span>${n} × ${esc(reagName(id))}</span>${UI.search}</button></li>`).join("")}</ul>
             <p class="faint">${esc(t("prof.detailSkill", { learn: r.learn }))}${r.level ? ` · ${esc(t(r.gear ? "prof.detailLevelGear" : "prof.detailLevel", { n: r.level }))}` : ""}${r.oven ? ` · ${t("prof.detailOven")}` : ""}</p></div>
           <div>${srcDetail(r)}</div>
         </div></td></tr>` : ""}`;
@@ -1276,8 +1278,22 @@
     ["rnew", "roven"].forEach((id) => onIf(id, "click", (e) => { const k = id === "rnew" ? "isNew" : "oven"; st[k] = !st[k]; e.currentTarget.setAttribute("aria-pressed", st[k]); draw(); }));
     app.querySelectorAll(".recipe-table th[data-sort]").forEach((th) => (th.onclick = () => { if (st.sort === th.dataset.sort) st.dir *= -1; else { st.sort = th.dataset.sort; st.dir = 1; } draw(); }));
     const toggle = (row) => { const id = +row.dataset.r; st.open.has(id) ? st.open.delete(id) : st.open.add(id); draw(); };
-    body.addEventListener("click", (e) => { if (e.target.closest("a")) return; const row = e.target.closest("tr.rrow"); if (row) toggle(row); });
-    body.addEventListener("keydown", (e) => { if (e.key !== "Enter" && e.key !== " ") return; const row = e.target.closest("tr.rrow"); if (row) { e.preventDefault(); toggle(row); const again = body.querySelector(`tr.rrow[data-r="${row.dataset.r}"]`); if (again) again.focus(); } });
+    // clicking a reagent lists every recipe that uses it
+    const findReagent = (id) => {
+      st.q = reagName(id);
+      const box = document.getElementById("rq");
+      box.value = st.q;
+      draw();
+      const top = box.closest(".loot-filters") || box;
+      if (top.getBoundingClientRect().top < 0) top.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+    body.addEventListener("click", (e) => {
+      const rg = e.target.closest("[data-rg]");
+      if (rg) { e.stopPropagation(); return findReagent(rg.dataset.rg); }
+      if (e.target.closest("a")) return;
+      const row = e.target.closest("tr.rrow"); if (row) toggle(row);
+    });
+    body.addEventListener("keydown", (e) => { if (e.key !== "Enter" && e.key !== " ") return; if (e.target.closest("[data-rg]")) return; const row = e.target.closest("tr.rrow"); if (row) { e.preventDefault(); toggle(row); const again = body.querySelector(`tr.rrow[data-r="${row.dataset.r}"]`); if (again) again.focus(); } });
     draw();
   }
 

@@ -981,3 +981,11 @@ select.sel:disabled { opacity: .45; cursor: not-allowed; }
   .h-raids { align-items: flex-start; padding: 18px; }
   .nav-all { text-align: left; padding: 14px; font-size: 15px; border: 1px solid #241b12; border-radius: 9px; margin-top: 6px; }
 }
+
+/* reagents: click one to list every recipe that uses it */
+button.rg { all: unset; position: relative; display: inline-flex; cursor: pointer; border-radius: 4px; transition: transform .15s, box-shadow .15s; }
+button.rg:hover, button.rg:focus-visible { transform: translateY(-1px); box-shadow: 0 0 0 1px var(--gold); }
+.rg-find { all: unset; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text); border-radius: 4px; }
+.rg-find svg { width: 13px; height: 13px; color: var(--text-faint); opacity: 0; transition: opacity .15s; }
+.rg-find:hover, .rg-find:focus-visible { color: var(--gold-hi); }
+.rg-find:hover svg, .rg-find:focus-visible svg { opacity: 1; color: var(--gold); }
