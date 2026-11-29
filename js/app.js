@@ -187,7 +187,7 @@
         <div class="eyebrow">${t("home.eyebrow")}</div>
         <h1>${t("home.title")}</h1>
         <p>${t("home.lead")}</p>
-        <div class="hero-cta"><a class="btn" href="#/loot">${UI.loot} ${t("finder.cta")}</a><a class="btn ghost" href="#/camp">${UI.fire} ${t("camp.cta")}</a><a class="btn ghost" href="#/prof/cooking">${UI.prof} ${t("prof.cta")}</a></div>
+        <div class="hero-cta"><a class="btn" href="#/loot">${UI.loot} ${t("finder.cta")}</a><a class="btn ghost" href="#/camp">${UI.fire} ${t("camp.cta")}</a><a class="btn ghost" href="#/prof/cooking">${UI.prof} ${t("prof.cta")}</a><a class="btn ghost" href="#/classes/warrior">${UI.shield} ${t("cls.cta")}</a></div>
       </section>`;
     C.sections.forEach((sec) => {
       const ready = sec.entries.filter((e) => has(e.id));
@@ -1440,7 +1440,7 @@
         const inBand = list.filter((e) => { const m = (data(e.id).levels || {}).min || 0; return m >= lo && m < hi; });
         if (!inBand.length) return "";
         const mins = inBand.map((e) => data(e.id).levels.min), maxs = inBand.map((e) => data(e.id).levels.max);
-        return `<div class="nav-band"><h4>${esc(t("nav.levels", { r: `${Math.min(...mins)}–${Math.max(...maxs)}` }))}</h4>${inBand.map((e) => {
+        return `<div class="nav-band"><h4><button type="button" class="band-toggle" aria-expanded="false">${esc(t("nav.levels", { r: `${Math.min(...mins)}–${Math.max(...maxs)}` }))}<span class="caret" aria-hidden="true"></span></button></h4>${inBand.map((e) => {
           const L = data(e.id).levels || {};
           return `<a href="#/d/${e.id}/overview" data-id="${e.id}"><span>${esc(data(e.id).name)}</span><small>${esc(L.min ?? "?")}–${esc(L.max ?? "?")}</small></a>`;
         }).join("")}</div>`;
@@ -1451,18 +1451,43 @@
       `<a href="#/loot" data-id="__finder" class="nav-finder">${UI.loot}${t("nav.finder")}</a>` +
       `<a href="#/camp" data-id="__camp" class="nav-finder">${UI.fire}${t("nav.camp")}</a>` +
       `<a href="#/prof/cooking" data-id="__prof" class="nav-finder">${UI.prof}${t("nav.prof")}</a>` +
-      `<a href="#/classes/warrior" data-id="__classes" class="nav-finder">${UI.shield}${t("nav.classes")}</a>`;
+      `<a href="#/classes/warrior" data-id="__classes" class="nav-finder">${UI.shield}${t("nav.classes")}</a>` +
+      // phones: the language switch lives at the bottom of the menu instead of the header
+      `<div class="lang nav-lang" role="group" aria-label="${esc(t("lang.label"))}">${["en", "fr"].map((l) => `<button type="button" data-lang="${l}" aria-pressed="${lang() === l}">${l.toUpperCase()}</button>`).join("")}</div>`;
     topnav.setAttribute("aria-label", t("section.dungeons"));
     const btn = topnav.querySelector(".nav-menu-btn");
     btn.onclick = (ev) => { ev.stopPropagation(); const o = topnav.classList.toggle("menu-open"); btn.setAttribute("aria-expanded", o); };
+    topnav.querySelectorAll(".band-toggle").forEach((b) => (b.onclick = (ev) => {
+      ev.stopPropagation();
+      const band = b.closest(".nav-band"), o = band.classList.toggle("open");
+      b.setAttribute("aria-expanded", o);
+    }));
+    topnav.querySelectorAll(".nav-lang [data-lang]").forEach((b) => (b.onclick = () => { closeMenus(); window.I18n.setLang(b.dataset.lang); }));
+    // following a link always closes the phone menu, even when it points at the page you're on
+    topnav.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => closeMenus()));
   }
-  function closeMenus() { topnav.classList.remove("open", "menu-open"); const b = topnav.querySelector(".nav-menu-btn"); if (b) b.setAttribute("aria-expanded", "false"); }
+  function closeMenus() {
+    topnav.classList.remove("open", "menu-open");
+    document.documentElement.classList.remove("nav-open");
+    const b = topnav.querySelector(".nav-menu-btn"); if (b) b.setAttribute("aria-expanded", "false");
+    const tg = document.getElementById("navToggle"); tg.setAttribute("aria-expanded", "false"); tg.setAttribute("aria-label", t("nav.menu"));
+  }
   function setNav(id) {
     topnav.querySelectorAll("a").forEach((a) => a.classList.toggle("active", a.dataset.id === id));
     const btn = topnav.querySelector(".nav-menu-btn"); if (btn) btn.classList.toggle("active", !!id && !id.startsWith("__"));
     closeMenus();
   }
-  document.getElementById("navToggle").onclick = (ev) => { ev.stopPropagation(); const o = topnav.classList.toggle("open"); topnav.classList.toggle("menu-open", o); ev.currentTarget.setAttribute("aria-expanded", o); };
+  // phones: the ☰ button opens a full-screen menu under the header and stops the page behind it scrolling
+  document.getElementById("navToggle").onclick = (ev) => {
+    ev.stopPropagation();
+    if (topnav.classList.contains("open")) return closeMenus();
+    const bar = document.querySelector(".topbar");
+    document.documentElement.style.setProperty("--hdr", `${Math.round(bar.getBoundingClientRect().bottom)}px`);
+    topnav.classList.add("open", "menu-open");
+    document.documentElement.classList.add("nav-open");
+    ev.currentTarget.setAttribute("aria-expanded", "true");
+    ev.currentTarget.setAttribute("aria-label", t("nav.close"));
+  };
   document.addEventListener("click", (ev) => { if (!ev.target.closest("#topnav")) closeMenus(); });
   document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") { closeMenus(); exitMapFull(); } });
 

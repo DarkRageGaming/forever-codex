@@ -835,3 +835,49 @@ select.sel:disabled { opacity: .45; cursor: not-allowed; }
 .wm-skill { padding: 2px 9px; border-radius: 999px; border: 1px solid #2f6b36; color: #8fe070; font-size: 12.5px; }
 .wm-skill.off { border-color: #3a2e20; color: var(--text-faint); cursor: help; }
 .wm-hidden { margin: 8px 0 0; }
+
+/* ---------- level-band headings and the phone menu ---------- */
+.band-toggle { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; width: 100%; cursor: default; }
+.band-toggle .caret { display: none; }
+.nav-lang { display: none; }
+.nav-toggle span { transition: transform .2s, opacity .2s; }
+.nav-toggle[aria-expanded="true"] span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+.nav-toggle[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
+.nav-toggle[aria-expanded="true"] span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+@media (max-width: 900px) {
+  /* a blurred header would turn the fixed menu into a strip inside it and let the page show through */
+  .topbar { backdrop-filter: none; background: #0e0a07; }
+  html.nav-open, html.nav-open body { overflow: hidden; }
+  .topnav {
+    position: fixed; top: var(--hdr, 62px); left: 0; right: 0; bottom: 0; z-index: 60;
+    max-height: none; overflow-y: auto; overscroll-behavior: contain;
+    gap: 8px; padding: 14px 16px 28px; background: #0e0a07; border-top: 1px solid #2c2216;
+  }
+  .topnav > a, .nav-menu-btn {
+    display: flex; align-items: center; gap: 12px; width: 100%; box-sizing: border-box;
+    padding: 14px 16px; font-size: 17px; color: var(--text); border-radius: 10px;
+    border: 1px solid #2c2216; background: rgba(255,255,255,.025);
+  }
+  .topnav > a svg { width: 20px; height: 20px; flex-shrink: 0; color: var(--gold); }
+  .topnav > a.active, .nav-menu-btn.active { border-color: rgba(232,184,74,.5); color: var(--gold-hi); }
+  .nav-menu { width: 100%; }
+  .nav-panel { padding: 4px 0 0; overflow: visible; }
+  .nav-section h3 { display: none; }
+  .nav-bands { display: grid; grid-template-columns: 1fr; gap: 6px; }
+  .nav-band { border: 1px solid #241b12; border-radius: 9px; background: rgba(0,0,0,.25); }
+  .nav-band h4 { margin: 0; padding: 0; border: 0; }
+  .band-toggle { cursor: pointer; padding: 12px 14px; font: 600 13px var(--f-ui); letter-spacing: .1em; text-transform: uppercase; color: var(--text-dim); }
+  .band-toggle .caret { display: block; width: 0; height: 0; border: 5px solid transparent; border-top-color: currentColor; margin-top: 5px; transition: transform .2s; }
+  .nav-band.open .band-toggle { color: var(--gold-hi); }
+  .nav-band.open .band-toggle .caret { transform: rotate(180deg); margin-top: -5px; }
+  .nav-band:not(.open) > a { display: none; }
+  .nav-band > a { padding: 11px 14px; font-size: 15.5px; border-top: 1px solid #1d160f; }
+  .topbar > .lang { display: none; }
+  .nav-lang { display: flex; align-self: center; margin-top: 14px; }
+  .nav-lang button { padding: 8px 18px; font-size: 15px; }
+}
+@media (min-width: 901px) {
+  /* centre the Dungeons panel under the header so it never runs off either edge */
+  .nav-menu { position: static; }
+  .nav-panel { top: calc(100% + 2px); left: 50%; right: auto; transform: translateX(-50%); }
+}

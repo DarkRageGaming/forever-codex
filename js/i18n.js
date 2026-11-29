@@ -9,7 +9,7 @@
     en: {
       "site.title": "Forever Codex — Dungeon Guides",
       "brand.sub": "Dungeon & Raid Guides",
-      "nav.menu": "Open dungeon menu",
+      "nav.menu": "Open menu",
       "lang.label": "Language",
       "footer": "Fan-made guide for <strong>WoW Forever</strong>. Not affiliated with or endorsed by Blizzard Entertainment. Game icons © Blizzard Entertainment. Dungeon map renders © Blizzard Entertainment, prepared by Wowhead; routes and markers are placed by this guide. Item and ability data comes from community sources and may change with patches.",
 
@@ -138,6 +138,7 @@
       "cls.mastersCount": "{n} trainers", "cls.polearmNote": "(level 20, 1 gold)", "cls.noMasters": "No Weapon Master for this choice.",
       "cls.byCity": "Skills by city", "cls.byClass": "Skills each class can use",
       "cls.yourClass": "Your class", "cls.wmFor": "Weapon skills a {cls} can use:", "cls.wmNotHere": "No Weapon Master on this list teaches it", "cls.wmWands": "Comes with the class; no Weapon Master teaches it", "cls.wmHidden": "+{n} skills your class can't use",
+      "nav.close": "Close menu", "cls.cta": "Classes and trainers",
       "finder.eyebrow": "All dungeons · All drops", "finder.title": "Loot Finder",
       "finder.lead": "Search every drop from every dungeon at once. Pick your class and spec and your level to see what's worth running for.",
       "finder.cta": "Find loot for my class", "finder.class": "Class", "finder.spec": "Specialisation", "finder.anySpec": "Any spec",
@@ -150,7 +151,7 @@
     fr: {
       "site.title": "Forever Codex — Guides de donjons",
       "brand.sub": "Guides de donjons & raids",
-      "nav.menu": "Ouvrir le menu des donjons",
+      "nav.menu": "Ouvrir le menu",
       "lang.label": "Langue",
       "footer": "Guide de fans pour <strong>WoW Forever</strong>. Non affilié à Blizzard Entertainment ni approuvé par celui-ci. Icônes du jeu © Blizzard Entertainment. Rendus des cartes de donjon © Blizzard Entertainment, préparés par Wowhead ; les parcours et repères sont placés par ce guide. Les données d'objets et de techniques proviennent de sources communautaires et peuvent changer avec les mises à jour.",
 
@@ -279,6 +280,7 @@
       "cls.mastersCount": "{n} maîtres", "cls.polearmNote": "(niveau 20, 1 pièce d'or)", "cls.noMasters": "Aucun maître d'armes pour ce choix.",
       "cls.byCity": "Compétences par ville", "cls.byClass": "Compétences utilisables par classe",
       "cls.yourClass": "Votre classe", "cls.wmFor": "Compétences d'armes utilisables par un {cls} :", "cls.wmNotHere": "Aucun maître d'armes de cette liste ne l'enseigne", "cls.wmWands": "Vient avec la classe ; aucun maître d'armes ne l'enseigne", "cls.wmHidden": "+{n} compétences que votre classe ne peut pas utiliser",
+      "nav.close": "Fermer le menu", "cls.cta": "Classes et maîtres",
       "finder.eyebrow": "Tous les donjons · Tout le butin", "finder.title": "Recherche de butin",
       "finder.lead": "Parcourez tout le butin de tous les donjons d'un coup. Choisissez votre classe, votre spécialisation et votre niveau pour voir ce qui vaut le détour.",
       "finder.cta": "Trouver du butin pour ma classe", "finder.class": "Classe", "finder.spec": "Spécialisation", "finder.anySpec": "Toutes les spécialisations",
