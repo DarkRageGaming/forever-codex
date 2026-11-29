@@ -1451,9 +1451,7 @@
       `<a href="#/loot" data-id="__finder" class="nav-finder">${UI.loot}${t("nav.finder")}</a>` +
       `<a href="#/camp" data-id="__camp" class="nav-finder">${UI.fire}${t("nav.camp")}</a>` +
       `<a href="#/prof/cooking" data-id="__prof" class="nav-finder">${UI.prof}${t("nav.prof")}</a>` +
-      `<a href="#/classes/warrior" data-id="__classes" class="nav-finder">${UI.shield}${t("nav.classes")}</a>` +
-      // phones: the language switch lives at the bottom of the menu instead of the header
-      `<div class="lang nav-lang" role="group" aria-label="${esc(t("lang.label"))}">${["en", "fr"].map((l) => `<button type="button" data-lang="${l}" aria-pressed="${lang() === l}">${l.toUpperCase()}</button>`).join("")}</div>`;
+      `<a href="#/classes/warrior" data-id="__classes" class="nav-finder">${UI.shield}${t("nav.classes")}</a>`;
     topnav.setAttribute("aria-label", t("section.dungeons"));
     const btn = topnav.querySelector(".nav-menu-btn");
     btn.onclick = (ev) => { ev.stopPropagation(); const o = topnav.classList.toggle("menu-open"); btn.setAttribute("aria-expanded", o); };
@@ -1462,7 +1460,6 @@
       const band = b.closest(".nav-band"), o = band.classList.toggle("open");
       b.setAttribute("aria-expanded", o);
     }));
-    topnav.querySelectorAll(".nav-lang [data-lang]").forEach((b) => (b.onclick = () => { closeMenus(); window.I18n.setLang(b.dataset.lang); }));
     // following a link always closes the phone menu, even when it points at the page you're on
     topnav.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => closeMenus()));
   }

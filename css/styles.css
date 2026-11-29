@@ -839,7 +839,6 @@ select.sel:disabled { opacity: .45; cursor: not-allowed; }
 /* ---------- level-band headings and the phone menu ---------- */
 .band-toggle { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; width: 100%; cursor: default; }
 .band-toggle .caret { display: none; }
-.nav-lang { display: none; }
 .nav-toggle span { transition: transform .2s, opacity .2s; }
 .nav-toggle[aria-expanded="true"] span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
 .nav-toggle[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
@@ -872,12 +871,18 @@ select.sel:disabled { opacity: .45; cursor: not-allowed; }
   .nav-band.open .band-toggle .caret { transform: rotate(180deg); margin-top: -5px; }
   .nav-band:not(.open) > a { display: none; }
   .nav-band > a { padding: 11px 14px; font-size: 15.5px; border-top: 1px solid #1d160f; }
-  .topbar > .lang { display: none; }
-  .nav-lang { display: flex; align-self: center; margin-top: 14px; }
-  .nav-lang button { padding: 8px 18px; font-size: 15px; }
+  /* the language switch sits in the header, just left of the menu button */
+  .topbar > .lang { order: 2; margin-left: auto; flex-shrink: 0; }
+  .nav-toggle { order: 3; margin-left: 0; flex-shrink: 0; }
+  .brand { min-width: 0; }
 }
 @media (min-width: 901px) {
   /* centre the Dungeons panel under the header so it never runs off either edge */
   .nav-menu { position: static; }
   .nav-panel { top: calc(100% + 2px); left: 50%; right: auto; transform: translateX(-50%); }
+}
+@media (max-width: 360px) {
+  .topbar { gap: 6px; }
+  .brand { gap: 8px; }
+  .brand-crest { width: 28px; height: 32px; }
 }
