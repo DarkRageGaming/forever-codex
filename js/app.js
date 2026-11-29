@@ -179,24 +179,108 @@
   /* =========================================================
      HOME
      ========================================================= */
+  // the dungeons WoW Forever added (the rest are the classic ones, reworked)
+  const NEW_IN_FOREVER = ["hall-of-thanes", "ruins-of-lordaeron", "excavation-site-wetlands", "city-of-dalaran", "alcaz-prison", "blackmaw-hold", "kroldok-stronghold", "shapers-terrace", "the-drowned-city"];
+  /** guides grouped into the header's level bands, each with its level range label */
+  function bandsOf(list) {
+    return NAV_BANDS.map(([lo, hi], i) => {
+      const entries = list.filter((e) => { const m = (data(e.id).levels || {}).min || 0; return m >= lo && m < hi; });
+      if (!entries.length) return null;
+      const mins = entries.map((e) => data(e.id).levels.min), maxs = entries.map((e) => data(e.id).levels.max);
+      return { i, entries, range: `${Math.min(...mins)}–${Math.max(...maxs)}` };
+    }).filter(Boolean);
+  }
+  const readyGuides = (secId) => ((C.sections.find((x) => x.id === secId) || {}).entries || []).filter((e) => has(e.id));
+
   function home() {
     applyTheme("fire");
     setNav(null);
+    const dungeons = readyGuides("dungeons");
+    const all = C.sections.flatMap((x) => x.entries.filter((e) => has(e.id)));
+    const bosses = all.reduce((n, e) => n + arr(data(e.id).bosses).length, 0);
+    const items = all.reduce((n, e) => n + allLoot(data(e.id)).length, 0);
+    const num = (n) => n.toLocaleString(lang() === "fr" ? "fr-FR" : "en-GB");
+    const stat = (n, k, href) => `<a class="h-stat" href="${href}"><b>${num(n)}</b><span>${t(k)}</span></a>`;
+    const fresh = NEW_IN_FOREVER.filter(has);
+    const tile = (cls, href, icon, k, extra = "") => `<article class="h-tile ${cls}">
+        <a class="h-tile-head" href="${href}"><span class="h-ico">${icon}</span><span><h3>${t(`home.${k}.title`)}</h3><p>${t(`home.${k}.text`)}</p></span></a>
+        ${extra}
+        <a class="h-go" href="${href}">${t(`home.${k}.go`)} <span aria-hidden="true">→</span></a>
+      </article>`;
+    app.innerHTML = `<div class="home fade-in">
+      <section class="h-hero">
+        <div class="h-glow" aria-hidden="true"></div>
+        <div class="wrap h-hero-in">
+          <div class="eyebrow">${t("home.eyebrow")}</div>
+          <h1>${t("home.title")}</h1>
+          <p class="h-lead">${t("home.lead")}</p>
+          <div class="hero-cta"><a class="btn" href="#/dungeons">${UI.map} ${t("home.browse")}</a><a class="btn ghost" href="#/loot">${UI.loot} ${t("finder.cta")}</a></div>
+          <div class="h-stats">
+            ${stat(dungeons.length, "home.stat.dungeons", "#/dungeons")}
+            ${stat(bosses, "home.stat.bosses", "#/dungeons")}
+            ${stat(items, "home.stat.items", "#/loot")}
+            ${stat(PROF_LIST.length, "home.stat.profs", "#/prof/cooking")}
+            ${stat(CLASS_READY.length, "home.stat.classes", "#/classes/warrior")}
+          </div>
+        </div>
+      </section>
+
+      <div class="wrap">
+        <div class="section-title"><h2>${t("home.explore")}</h2></div>
+        <div class="h-bento">
+          ${tile("t-dungeons", "#/dungeons", UI.map, "dungeons",
+            `<div class="h-chips">${bandsOf(dungeons).map((b) => `<a class="h-chip" href="#/dungeons?lv=${b.i}">${esc(t("nav.levels", { r: b.range }))}<small>${b.entries.length}</small></a>`).join("")}</div>`)}
+          ${tile("t-loot", "#/loot", UI.loot, "loot",
+            `<div class="h-icons">${CLASS_READY.map((c) => `<a href="#/loot?cls=${c}" title="${esc(CL.className(c, lang()))}" style="--cc:${CL.CLASSES[c].color}">${gicon(CL.CLASSES[c].icon, "sm")}</a>`).join("")}</div>`)}
+          ${tile("t-classes", "#/classes/warrior", UI.shield, "classes",
+            `<div class="h-icons">${CLASS_READY.map((c) => `<a href="#/classes/${c}" title="${esc(CL.className(c, lang()))}" style="--cc:${CL.CLASSES[c].color}">${gicon(CL.CLASSES[c].icon, "sm")}</a>`).join("")}<a class="h-wm" href="#/classes/weapons" title="${esc(t("cls.weapons"))}">${UI.swords}</a></div>`)}
+          ${tile("t-profs", "#/prof/cooking", UI.prof, "profs",
+            `<div class="h-icons">${PROF_LIST.filter(([id]) => PROF_READY.includes(id)).map(([id, icon]) => `<a href="#/prof/${id}" title="${esc(t("prof.name." + id))}">${gicon(icon, "sm")}</a>`).join("")}</div>`)}
+          ${tile("t-camp", "#/camp", UI.fire, "camp")}
+        </div>
+
+        ${fresh.length ? `<div class="section-title"><h2>${t("home.new")}</h2><a class="count h-all" href="#/dungeons">${t("home.allDungeons")} →</a></div>
+        <div class="h-rail">${fresh.map((id) => {
+          const d = data(id), e = C.sections.flatMap((x) => x.entries).find((x) => x.id === id), th = C.themes[e.theme];
+          return `<a class="h-mini" href="#/d/${id}/overview" style="--c-accent:${th.accent}"><div class="h-mini-art">${banner(e.theme, e.motif, id)}</div><div class="h-mini-body"><h3>${esc(d.name)}</h3><span>${t("card.lv")} ${esc(levelText(d))} · ${arr(d.bosses).length} ${t("card.bosses")}</span></div></a>`;
+        }).join("")}</div>` : ""}
+
+        <div class="section-title"><h2>${t("home.inside")}</h2></div>
+        <div class="h-steps">${TABS.map((tb, i) => `<div class="h-step"><span class="h-step-n">${i + 1}</span><span class="h-step-ico">${tb.icon}</span><h3>${t("tab." + tb.id)}</h3><p>${t("home.step." + tb.id)}</p></div>`).join("")}</div>
+
+        <div class="h-raids frame">
+          <span class="h-ico">${UI.bosses}</span>
+          <div><h3>${t("section.raids")} <span class="pill gold">${t("prof.soon")}</span></h3><p>${t("home.raidsSoon")}</p></div>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  /* =========================================================
+     ALL DUNGEONS (#/dungeons, optional ?lv=<band>)
+     ========================================================= */
+  function dungeonsPage(params) {
+    applyTheme("fire");
+    setNav("__dungeons");
+    const lv = params.get("lv");
     let html = `<div class="wrap fade-in">
-      <section class="hero">
+      <section class="hero finder-hero">
         <div class="eyebrow">${t("home.eyebrow")}</div>
-        <h1>${t("home.title")}</h1>
-        <p>${t("home.lead")}</p>
-        <div class="hero-cta"><a class="btn" href="#/loot">${UI.loot} ${t("finder.cta")}</a><a class="btn ghost" href="#/camp">${UI.fire} ${t("camp.cta")}</a><a class="btn ghost" href="#/prof/cooking">${UI.prof} ${t("prof.cta")}</a><a class="btn ghost" href="#/classes/warrior">${UI.shield} ${t("cls.cta")}</a></div>
+        <h1>${t("section.dungeons")}</h1>
+        <p>${t("home.dungeons.lead")}</p>
       </section>`;
     C.sections.forEach((sec) => {
       const ready = sec.entries.filter((e) => has(e.id));
+      const bands = bandsOf(ready);
+      const band = bands.find((b) => String(b.i) === lv);
+      const shown = band ? sec.entries.filter((e) => band.entries.includes(e)) : sec.entries;
       html += `<div class="section-title"><h2>${t("section." + sec.id)}</h2><span class="count">${ready.length ? (ready.length > 1 ? t("home.guides", { n: ready.length }) : t("home.guide")) : t("home.soon")}</span></div>`;
       if (!sec.entries.length) {
         html += `<div class="frame panel corners"><p class="muted" style="margin:0">${t("home.raidsSoon")}</p></div>`;
         return;
       }
-      html += `<div class="card-grid">` + sec.entries.map((e) => {
+      if (bands.length > 1) html += `<div class="h-chips band-filter" role="group" aria-label="${esc(t("home.byLevel"))}"><a class="h-chip${band ? "" : " on"}" href="#/dungeons">${t("home.allLevels")}<small>${ready.length}</small></a>${bands.map((b) => `<a class="h-chip${band === b ? " on" : ""}" href="#/dungeons?lv=${b.i}">${esc(t("nav.levels", { r: b.range }))}<small>${b.entries.length}</small></a>`).join("")}</div>`;
+      html += `<div class="card-grid">` + shown.map((e) => {
         const d = data(e.id), th = C.themes[e.theme];
         if (!d) return `<div class="dcard frame soon" style="--c-accent:${th.accent}"><div class="dcard-art">${banner(e.theme, e.motif, e.id)}</div><div class="dcard-body"><h3>${esc(titleCase(e.id))}</h3><div class="tag">${t("home.inProgress")}</div></div></div>`;
         return `<a class="dcard frame" href="#/d/${e.id}/overview" style="--c-accent:${th.accent}">
@@ -1436,16 +1520,13 @@
     const groups = C.sections.map((s) => {
       const list = s.entries.filter((e) => has(e.id));
       if (!list.length) return "";
-      const bands = NAV_BANDS.map(([lo, hi]) => {
-        const inBand = list.filter((e) => { const m = (data(e.id).levels || {}).min || 0; return m >= lo && m < hi; });
-        if (!inBand.length) return "";
-        const mins = inBand.map((e) => data(e.id).levels.min), maxs = inBand.map((e) => data(e.id).levels.max);
-        return `<div class="nav-band"><h4><button type="button" class="band-toggle" aria-expanded="false">${esc(t("nav.levels", { r: `${Math.min(...mins)}–${Math.max(...maxs)}` }))}<span class="caret" aria-hidden="true"></span></button></h4>${inBand.map((e) => {
+      const bands = bandsOf(list).map(({ entries: inBand, range }) => {
+        return `<div class="nav-band"><h4><button type="button" class="band-toggle" aria-expanded="false">${esc(t("nav.levels", { r: range }))}<span class="caret" aria-hidden="true"></span></button></h4>${inBand.map((e) => {
           const L = data(e.id).levels || {};
           return `<a href="#/d/${e.id}/overview" data-id="${e.id}"><span>${esc(data(e.id).name)}</span><small>${esc(L.min ?? "?")}–${esc(L.max ?? "?")}</small></a>`;
         }).join("")}</div>`;
       }).join("");
-      return `<div class="nav-section"><h3>${esc(t("section." + s.id))}</h3><div class="nav-bands">${bands}</div></div>`;
+      return `<div class="nav-section"><h3>${esc(t("section." + s.id))}</h3><div class="nav-bands">${bands}</div>${s.id === "dungeons" ? `<a class="nav-all" href="#/dungeons" data-id="__dungeons">${t("home.allDungeons")} →</a>` : ""}</div>`;
     }).join("");
     topnav.innerHTML = `<div class="nav-menu"><button type="button" class="nav-menu-btn" aria-expanded="false" aria-haspopup="true">${esc(t("section.dungeons"))}<span class="caret" aria-hidden="true"></span></button><div class="nav-panel">${groups}</div></div>` +
       `<a href="#/loot" data-id="__finder" class="nav-finder">${UI.loot}${t("nav.finder")}</a>` +
@@ -1471,7 +1552,7 @@
   }
   function setNav(id) {
     topnav.querySelectorAll("a").forEach((a) => a.classList.toggle("active", a.dataset.id === id));
-    const btn = topnav.querySelector(".nav-menu-btn"); if (btn) btn.classList.toggle("active", !!id && !id.startsWith("__"));
+    const btn = topnav.querySelector(".nav-menu-btn"); if (btn) btn.classList.toggle("active", !!id && (!id.startsWith("__") || id === "__dungeons"));
     closeMenus();
   }
   // phones: the ☰ button opens a full-screen menu under the header and stops the page behind it scrolling
@@ -1515,6 +1596,7 @@
     const parts = path.split("/").filter(Boolean);
     if (parts[0] === "d" && parts[1]) dungeon(parts[1], parts[2] || "overview", parts[3]);
     else if (parts[0] === "loot") finder(new URLSearchParams(query || ""));
+    else if (parts[0] === "dungeons") dungeonsPage(new URLSearchParams(query || ""));
     else if (parts[0] === "camp") camp();
     else if (parts[0] === "prof") profession(parts[1]);
     else if (parts[0] === "classes") classesPage(parts[1]);
