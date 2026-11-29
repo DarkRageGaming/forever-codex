@@ -823,3 +823,15 @@ select.sel:disabled { opacity: .45; cursor: not-allowed; }
   .ability-table tr.detail { display: block; margin: -4px 0 8px; }
   .ability-table tr.detail td { display: block; }
 }
+.wm-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 12px; }
+.wm-label { font: 13px var(--f-ui); color: var(--text-dim); letter-spacing: .04em; }
+.wm-pick .class-filter button { padding: 3px; border-radius: 8px; border: 1px solid #34281a; background: rgba(0,0,0,.35); cursor: pointer; }
+.wm-pick .class-filter button[aria-pressed="true"] { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), 0 0 10px rgba(232,184,74,.35); }
+.wm-pick .class-filter button:not([aria-pressed="true"]) .wicon { opacity: .6; }
+.wm-pick .class-filter button:hover .wicon { opacity: 1; }
+.wm-pick .wm-all { padding: 6px 12px !important; font: 13px var(--f-ui); color: var(--text-dim); }
+.wm-pick .wm-all[aria-pressed="true"] { color: var(--gold-hi); }
+.wm-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 14px; font-size: 14px; color: var(--text-dim); }
+.wm-skill { padding: 2px 9px; border-radius: 999px; border: 1px solid #2f6b36; color: #8fe070; font-size: 12.5px; }
+.wm-skill.off { border-color: #3a2e20; color: var(--text-faint); cursor: help; }
+.wm-hidden { margin: 8px 0 0; }

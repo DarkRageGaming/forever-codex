@@ -1353,7 +1353,8 @@
   }
 
   function weaponsPage() {
-    const st = { fac: savedFaction(), cls: "" };
+    let savedCls = ""; try { savedCls = localStorage.getItem("codex-wm-class") || ""; } catch (e) { /* storage blocked */ }
+    const st = { fac: savedFaction(), cls: CLASS_READY.includes(savedCls) ? savedCls : "" };
     const skills = Object.keys(WM.skills);
     app.innerHTML = `<div class="wrap fade-in cls-page">
       <section class="hero finder-hero">
@@ -1363,7 +1364,6 @@
       </section>
       ${classTabs("weapons")}
       <div class="loot-filters" style="margin-top:18px;justify-content:center">
-        <select class="sel" id="wcls" aria-label="${esc(t("finder.class"))}"><option value="">${t("cls.anyClass")}</option>${CLASS_READY.map((c) => `<option value="${c}">${esc(CL.className(c, lang()))}</option>`).join("")}</select>
         ${facPicker(st.fac)}
       </div>
       <div id="wbody"></div>
@@ -1382,10 +1382,22 @@
       const cityName = (en) => L2(WM.masters.find((m) => m.city[0] === en).city);
       document.getElementById("wbody").innerHTML = `
         <div class="section-title"><h2>${t("cls.masters")}</h2><span class="count">${esc(t("cls.mastersCount", { n: masters.length }))}</span></div>
+        <div class="wm-pick">
+          <span class="wm-label">${t("cls.yourClass")}</span>
+          <div class="class-filter" role="group" aria-label="${esc(t("cls.yourClass"))}">
+            <button type="button" class="wm-all" data-wc="" aria-pressed="${!st.cls}">${t("cls.anyClass")}</button>
+            ${CLASS_READY.map((c) => `<button type="button" data-wc="${c}" aria-pressed="${st.cls === c}" title="${esc(CL.className(c, lang()))}">${gicon(CL.CLASSES[c].icon, "sm")}</button>`).join("")}
+          </div>
+        </div>
+        ${st.cls ? `<p class="wm-summary">${t("cls.wmFor", { cls: `<b style="color:${CL.CLASSES[st.cls].color}">${esc(CL.className(st.cls, lang()))}</b>` })} ${WM.byClass[st.cls].map((k) => {
+          const taught = masters.some((m) => m.teaches.includes(k));
+          return `<span class="wm-skill${taught ? "" : " off"}" title="${esc(taught ? "" : t(k === "wands" ? "cls.wmWands" : "cls.wmNotHere"))}">${esc(L2(WM.skills[k]))}</span>`;
+        }).join("")}</p>` : ""}
         <div class="master-grid">${masters.map((m) => `<article class="frame master">
           <header><h3>${esc(m.name)}</h3>${factionPill(m.faction)}</header>
           <p class="muted">${esc(L2(m.city))} · ${esc(L2(m.where))} <span class="faint">(${esc(m.at)})</span></p>
-          <ul class="teach-list">${m.teaches.map((k) => `<li class="${st.cls && !WM.byClass[st.cls].includes(k) ? "dim" : ""}">${esc(L2(WM.skills[k]))}${k === "polearms" ? ` <span class="faint">${t("cls.polearmNote")}</span>` : ""}</li>`).join("")}</ul>
+          <ul class="teach-list">${m.teaches.filter((k) => !st.cls || WM.byClass[st.cls].includes(k)).map((k) => `<li>${esc(L2(WM.skills[k]))}${k === "polearms" ? ` <span class="faint">${t("cls.polearmNote")}</span>` : ""}</li>`).join("")}</ul>
+          ${st.cls && m.teaches.length > m.teaches.filter((k) => WM.byClass[st.cls].includes(k)).length ? `<p class="faint wm-hidden">${esc(t("cls.wmHidden", { n: m.teaches.length - m.teaches.filter((k) => WM.byClass[st.cls].includes(k)).length }))}</p>` : ""}
         </article>`).join("") || `<p class="empty">${t("cls.noMasters")}</p>`}</div>
         <div class="grid-2" style="margin-top:20px">
           <section class="frame panel"><h2>${t("cls.byCity")}</h2><div class="table-scroll"><table class="loot-table static matrix"><thead><tr><th></th>${cities.map((c) => `<th>${esc(cityName(c))}</th>`).join("")}</tr></thead><tbody>
@@ -1396,7 +1408,13 @@
           </tbody></table></div></section>
         </div>`;
     }
-    document.getElementById("wcls").onchange = (e) => { st.cls = e.target.value; draw(); };
+    // class buttons are redrawn with the cards, so listen on the container
+    document.getElementById("wbody").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-wc]"); if (!b) return;
+      st.cls = b.dataset.wc;
+      try { localStorage.setItem("codex-wm-class", st.cls); } catch (err) { /* storage blocked */ }
+      draw();
+    });
     app.querySelectorAll(".fac-pick [data-fac]").forEach((b) => (b.onclick = () => {
       st.fac = b.dataset.fac;
       try { localStorage.setItem("codex-faction", st.fac); } catch (err) { /* storage blocked */ }
