@@ -1137,7 +1137,7 @@
     // filter state (the skill box is remembered in this browser)
     let saved = ""; try { saved = localStorage.getItem("codex-skill:" + pid) || ""; } catch (e) { /* storage blocked */ }
     let savedFac = ""; try { savedFac = localStorage.getItem("codex-faction") || ""; } catch (e) { /* storage blocked */ }
-    const st = { q: "", skill: saved, fac: ["alliance", "horde"].includes(savedFac) ? savedFac : "", kind: "", buff: "", slot: "", spec: "", src: "", isNew: false, oven: false, sort: "learn", dir: 1, open: new Set() };
+    const st = { q: "", reag: "", skill: saved, fac: ["alliance", "horde"].includes(savedFac) ? savedFac : "", kind: "", buff: "", slot: "", spec: "", src: "", isNew: false, oven: false, sort: "learn", dir: 1, open: new Set() };
     const buffKeys = [...new Set(P.recipes.map((r) => r.effect && r.effect.buff && r.effect.buff[1]).filter(Boolean))].filter((k) => k !== "multi");
     const kinds = P.kinds || [...new Set(P.recipes.map((r) => r.kind))];
     // the slot a piece of gear goes in, or the slot an enchant goes on
@@ -1182,7 +1182,7 @@
         ${T.nodesNote ? `<p class="loot-note">${esc(T.nodesNote)}</p>` : ""}
       </section>` : ""}
 
-      <div class="section-title"><h2>${t("prof.recipes")}</h2><span class="count" id="rcount"></span></div>
+      <div class="section-title"><h2>${t("prof.recipes")}</h2><span id="rreag"></span><span class="count" id="rcount"></span></div>
       <section class="frame panel">
         <div class="loot-filters">
           <label class="search">${UI.search}<input id="rq" type="search" placeholder="${esc(t("prof.search"))}" aria-label="${esc(t("prof.search"))}"></label>
@@ -1231,6 +1231,7 @@
         if (st.src && !srcType(r).includes(st.src)) return false;
         if (st.isNew && !r.new) return false;
         if (st.oven && !r.oven) return false;
+        if (st.reag && !r.reagents.some(([x]) => String(x) === st.reag)) return false;
         if (st.fac && r.sources.length && !srcs(r).length) return false;   // only the other faction can get it
         if (words.length) {
           const g = gearOf.has(r.id) ? ITEMS[gearOf.get(r.id)].item : null;
@@ -1258,6 +1259,7 @@
         </div></td></tr>` : ""}`;
       }).join("") || `<tr><td colspan="6" class="empty">${t("prof.empty")}</td></tr>`;
       document.getElementById("rcount").textContent = t("prof.count", { n: list.length, total: P.recipes.length });
+      document.getElementById("rreag").innerHTML = st.reag ? `<button type="button" class="h-chip on reag-chip" title="${esc(t("prof.clearUses"))}">${gicon((P.reagents[st.reag] || [])[2] || "inv_misc_questionmark", "xs")}${esc(t("prof.uses", { name: reagName(st.reag) }))}<span aria-hidden="true">×</span></button>` : "";
       app.querySelectorAll(".recipe-table th[data-sort] .arr").forEach((a) => (a.textContent = a.parentElement.dataset.sort === st.sort ? (st.dir > 0 ? "▲" : "▼") : ""));
     }
     const on = (id, ev, fn) => document.getElementById(id).addEventListener(ev, fn);
@@ -1279,14 +1281,15 @@
     app.querySelectorAll(".recipe-table th[data-sort]").forEach((th) => (th.onclick = () => { if (st.sort === th.dataset.sort) st.dir *= -1; else { st.sort = th.dataset.sort; st.dir = 1; } draw(); }));
     const toggle = (row) => { const id = +row.dataset.r; st.open.has(id) ? st.open.delete(id) : st.open.add(id); draw(); };
     // clicking a reagent lists every recipe that uses it
+    // (an exact filter, shown as a chip by the recipe count, so recipes that only mention the same words stay out)
     const findReagent = (id) => {
-      st.q = reagName(id);
-      const box = document.getElementById("rq");
-      box.value = st.q;
+      st.reag = String(id); st.q = "";
+      document.getElementById("rq").value = "";
       draw();
-      const top = box.closest(".loot-filters") || box;
+      const top = document.getElementById("rreag").closest(".section-title");
       if (top.getBoundingClientRect().top < 0) top.scrollIntoView({ behavior: "smooth", block: "start" });
     };
+    document.getElementById("rreag").addEventListener("click", () => { st.reag = ""; draw(); });
     body.addEventListener("click", (e) => {
       const rg = e.target.closest("[data-rg]");
       if (rg) { e.stopPropagation(); return findReagent(rg.dataset.rg); }

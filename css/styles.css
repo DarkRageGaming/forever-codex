@@ -989,3 +989,10 @@ button.rg:hover, button.rg:focus-visible { transform: translateY(-1px); box-shad
 .rg-find svg { width: 13px; height: 13px; color: var(--text-faint); opacity: 0; transition: opacity .15s; }
 .rg-find:hover, .rg-find:focus-visible { color: var(--gold-hi); }
 .rg-find:hover svg, .rg-find:focus-visible svg { opacity: 1; color: var(--gold); }
+.reag-chip { cursor: pointer; order: 2; }
+.reag-chip img, .reag-chip .gicon { width: 18px; height: 18px; border-radius: 3px; }
+.reag-chip span { font-size: 15px; line-height: 1; color: var(--text-dim); }
+.reag-chip:hover span { color: var(--gold-hi); }
+.section-title #rreag { order: 2; }
+.section-title .count#rcount { order: 3; }
+@media (max-width: 640px) { .section-title { flex-wrap: wrap; row-gap: 8px; } }
