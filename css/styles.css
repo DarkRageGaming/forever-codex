@@ -1053,6 +1053,7 @@ button.rg:hover, button.rg:focus-visible { transform: translateY(-1px); box-shad
 .wm-ic svg { width: 15px; height: 15px; }
 .k-city { --k: #ffd36a; } .k-town { --k: #e9c98a; } .k-flight { --k: #7fd3ff; } .k-flight.s-A { --k: #6aa6ff; } .k-flight.s-H { --k: #ff6f62; }
 .k-dungeon { --k: #b98cff; } .k-raid { --k: #ff8a3d; }
+.k-boat { --k: #6fd8e8; } .k-zeppelin { --k: #f0a45a; }
 .k-innkeeper, .k-repair, .k-vendor, .k-banker, .k-auctioneer, .k-mailbox, .k-stablemaster, .k-forge, .k-battlemaster { --k: #c9c4b8; }
 .k-spirithealer { --k: #8ff3ff; } .k-trainer { --k: #5fe0b8; }
 .k-alliancequests, .k-hordequests { --k: #ffd400; } .k-book { --k: #d9b98a; }
@@ -1104,6 +1105,10 @@ button.rg:hover, button.rg:focus-visible { transform: translateY(-1px); box-shad
 .wm-plane { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; --inv: 1; }
 .wm-plane img { width: 100%; height: 100%; display: block; pointer-events: none; }
 .wm-pins { position: absolute; inset: 0; }
+.wm-routes { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.wm-routes polyline { fill: none; stroke-width: 2.2px; stroke-dasharray: 7 6; stroke-linecap: round; vector-effect: non-scaling-stroke; opacity: .85; filter: drop-shadow(0 0 1.5px rgba(0,0,0,.9)); }
+.wm-routes .rt-boat { stroke: #8fe6f2; }
+.wm-routes .rt-zeppelin { stroke: #ffbe7a; }
 .wm-hl { position: absolute; border-radius: 10px; pointer-events: none; background: rgba(255,214,120,.13); box-shadow: inset 0 0 0 calc(2px * var(--inv)) rgba(255,214,120,.75), 0 0 calc(24px * var(--inv)) rgba(255,200,90,.35); }
 /* the game's zone highlight: a glow on black, added on top of the map like the game does */
 .wm-hl.img { background: center/100% 100% no-repeat; box-shadow: none; border-radius: 0; mix-blend-mode: screen; mix-blend-mode: plus-lighter; filter: brightness(1.8) saturate(1.2); }
@@ -1139,7 +1144,8 @@ button.rg:hover, button.rg:focus-visible { transform: translateY(-1px); box-shad
 .wm-pins .wm-name.big { font-size: 20px; letter-spacing: .18em; }
 .wm-stage:not(.zoomed) .wm-pins .wm-name:not(.zl) { font-size: 9.5px; }
 /* a continent shows zone names, capitals and dungeons first; towns and flight paths once zoomed in */
-.wm-stage.t-continent:not(.mid) .wm-pin.k-town, .wm-stage.t-continent:not(.mid) .wm-pin.k-flight { display: none; }
+.wm-stage.t-continent:not(.mid) .wm-pin.k-town, .wm-stage.t-continent:not(.mid) .wm-pin.k-flight,
+.wm-stage.t-continent:not(.mid) .wm-pin.k-boat, .wm-stage.t-continent:not(.mid) .wm-pin.k-zeppelin { display: none; }
 .wm-stage.t-continent:not(.close) .wm-pins .wm-name small { display: none; }
 .wm-stage.t-continent .wm-pin { transform: translate(-50%, -50%) scale(calc(var(--inv) * .8)); }
 .wm-stage.t-continent .wm-pins .wm-name.zl { font-size: 10.5px; letter-spacing: .05em; }
@@ -1178,6 +1184,9 @@ button.rg:hover, button.rg:focus-visible { transform: translateY(-1px); box-shad
 .wm-xy { font-variant-numeric: tabular-nums; color: var(--text); }
 .wm-guides { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .wm-card h4 { font: 12px var(--f-ui); letter-spacing: .16em; text-transform: uppercase; color: var(--text-faint); margin: 14px 0 6px; }
+.wm-dest { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font: 13.5px var(--f-ui); }
+.wm-dest a { color: var(--gold-hi); }
+.wm-dest small { font: 12px var(--f-body); color: var(--text-faint); margin-left: 4px; }
 .wm-quests { margin: 0; padding-left: 18px; font: 13px var(--f-body); color: var(--text); line-height: 1.5; }
 .wm-card .wm-note { margin-top: 10px; }
 .wm-credit { margin: 12px 2px 26px; font: 12px var(--f-body); color: var(--text-faint); }

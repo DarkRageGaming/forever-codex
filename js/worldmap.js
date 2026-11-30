@@ -23,7 +23,7 @@
   const LAYERS = ["towns", "travel", "dungeons", "services", "trainers", "quests", "rares", "herbs", "ore", "places"];
   const LAYER_ON = { towns: true, travel: true, dungeons: true, services: false, trainers: false, quests: false, rares: true, herbs: false, ore: false, places: true };
   const KIND_LAYER = {
-    city: "towns", town: "towns", flight: "travel", dungeon: "dungeons", raid: "dungeons",
+    city: "towns", town: "towns", flight: "travel", boat: "travel", zeppelin: "travel", dungeon: "dungeons", raid: "dungeons",
     innkeeper: "services", repair: "services", vendor: "services", banker: "services", auctioneer: "services", mailbox: "services",
     stablemaster: "services", spirithealer: "services", forge: "services", battlemaster: "services",
     trainer: "trainers", alliancequests: "quests", hordequests: "quests", book: "quests", rare: "rares",
@@ -34,6 +34,8 @@
     city: '<path d="M4 20h16M6 20V10l3 2V7l3-3 3 3v5l3-2v10" fill="currentColor" fill-opacity=".25"/>',
     town: '<path d="M4 20V11l8-6 8 6v9z" fill="currentColor" fill-opacity=".25"/><path d="M10 20v-5h4v5"/>',
     flight: '<path d="M3 13c4-1 7-4 9-8 2 4 5 7 9 8-4 0-7 2-9 6-2-4-5-6-9-6z" fill="currentColor" fill-opacity=".3"/>',
+    boat: '<path d="M3 15h18l-3.5 5h-11z" fill="currentColor" fill-opacity=".3"/><path d="M12 3v12M12 4l6.5 8.5H12M12 6.5 7 12.5h5"/>',
+    zeppelin: '<ellipse cx="11" cy="9" rx="8.5" ry="4.5" fill="currentColor" fill-opacity=".3"/><path d="M19 9l3-3v6zM8.5 13.5l1 3h4l1-3"/>',
     dungeon: '<circle cx="12" cy="12" r="8" fill="currentColor" fill-opacity=".25"/><path d="M12 6a6 6 0 1 0 6 6M12 9a3 3 0 1 0 3 3"/>',
     raid: '<path d="M12 3c4.5 0 7 3 7 7 0 2.5-1 4-2.5 5v3h-9v-3C6 14 5 12.5 5 10c0-4 2.5-7 7-7z" fill="currentColor" fill-opacity=".25"/><circle cx="9.5" cy="10.5" r="1.3" fill="currentColor"/><circle cx="14.5" cy="10.5" r="1.3" fill="currentColor"/>',
     innkeeper: '<path d="M6 8h9v9a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3zM15 10h2a2 2 0 0 1 0 4h-2" fill="currentColor" fill-opacity=".25"/><path d="M7 5c1 1 2 1 3 0s2-1 3 0"/>',
@@ -70,7 +72,8 @@
     const add = (mid, p) => (pins[mid] = pins[mid] || []).push(p);
     W.pois.forEach((p, i) => {
       const [kind, map, x, y, name, extra] = p;
-      const pin = { key: "p" + i, kind, map, x, y, name, side: kind === "flight" ? extra : null, guides: kind === "dungeon" || kind === "raid" ? extra || [] : null };
+      const pin = { key: "p" + i, kind, map, x, y, name, side: kind === "flight" ? extra : null, guides: kind === "dungeon" || kind === "raid" ? extra || [] : null,
+        dest: kind === "boat" || kind === "zeppelin" ? extra : null };
       add(map, pin);
     });
     Object.entries(W.npcs).forEach(([mid, list]) => list.forEach((r, i) => {
@@ -149,6 +152,7 @@
             <div class="wm-plane" id="wmPlane">
               <img id="wmImg" alt="" draggable="false" src="assets/worldmap/${mapId}.webp?v=${window.CODEX_BUILD || ""}">
               <div class="wm-hl" id="wmHl" hidden></div>
+              <svg class="wm-routes" id="wmRoutes" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
               <div class="wm-pins" id="wmPins"></div>
             </div>
             <div class="wm-tip" id="wmTip" hidden></div>
@@ -179,7 +183,7 @@
         kids.forEach((id) => {
           const r = M[id].r, w = r[2] - r[0], h = r[3] - r[1];
           (D.pins[id] || []).forEach((p) => {
-            if (!["city", "town", "flight", "dungeon", "raid"].includes(p.kind)) return;
+            if (!["city", "town", "flight", "boat", "zeppelin", "dungeon", "raid"].includes(p.kind)) return;
             out.push(Object.assign({}, p, { x: r[0] + (p.x / 100) * w, y: r[1] + (p.y / 100) * h, from: id, fx: p.x, fy: p.y }));
           });
           if (M[id].t !== "city") out.push({ key: "z" + id, kind: "zone", label: true, zoneLabel: true, map: id, x: (r[0] + r[2]) / 2, y: (r[1] + r[3]) / 2, name: mapName(id), lv: M[id].lv });
@@ -205,11 +209,14 @@
       return st.layers[KIND_LAYER[p.kind]] !== false && sideOk(p);
     };
     function kindLabel(p) {
+      if (p.dest) return t("wm.k." + p.kind);
       if (p.kind === "trainer" || p.kind === "vendor") return p.desc || t("wm.k." + p.kind);
       if (p.kind === "flight") return t("wm.k.flight") + (p.side && p.side !== "B" ? " · " + t("wm.side." + p.side) : "");
       return t("wm.k." + p.kind);
     }
-    const pinName = (p) => (p.guides && p.guides.length ? (p.name && p.guides.length > 1 ? p.name : guideName(p.guides[0])) : p.name) || "";
+    const pinName = (p) => (p.dest ? p.name || mapName(p.from || p.map) : p.guides && p.guides.length ? (p.name && p.guides.length > 1 ? p.name : guideName(p.guides[0])) : p.name) || "";
+    /** "Ratchet (The Barrens)" for each place a boat or zeppelin goes */
+    const destNames = (p) => (p.dest || []).map(([town, m]) => (town ? `${town} (${mapName(m)})` : mapName(m)));
 
     function drawPins() {
       const html = [];
@@ -228,6 +235,22 @@
       const sel = st.sel && ALL.find((p) => p.key === st.sel);
       if (sel && sel.all && sel.all.length > 1) sel.all.forEach((c) => html.push(`<i class="wm-spawn k-${sel.kind}" style="left:${c[0]}%;top:${c[1]}%"></i>`));
       pinsEl.innerHTML = html.join("");
+      drawRoutes();
+    }
+    /* boat and zeppelin routes (dashed), drawn on a continent and on the zones they pass through */
+    function drawRoutes() {
+      const el = $("wmRoutes");
+      if (!el) return;
+      const show = !st.only && st.layers.travel !== false;
+      const cont = map.t === "continent" ? mapId : isZone && M[mapId].p && M[mapId].r ? M[mapId].p : null;
+      if (!show || !cont) { el.innerHTML = ""; return; }
+      const r = map.t === "continent" ? [0, 0, 100, 100] : M[mapId].r;
+      const w = r[2] - r[0], h = r[3] - r[1];
+      el.innerHTML = (window.WORLDMAP.routes || []).filter((rt) => rt[1] === cont).map(([kind, , pts]) => {
+        const xy = pts.map(([x, y]) => [((x - r[0]) / w) * 100, ((y - r[1]) / h) * 100]);
+        if (!xy.some(([x, y]) => x > -5 && x < 105 && y > -5 && y < 105)) return "";
+        return `<polyline class="rt-${kind}" points="${xy.map(([x, y]) => x.toFixed(2) + "," + y.toFixed(2)).join(" ")}"/>`;
+      }).join("");
     }
 
     /* ---------- pan and zoom ---------- */
@@ -429,6 +452,7 @@
         <div class="wm-card-h"><span class="wm-ic k-${p.kind}${p.side ? " s-" + p.side : ""}">${svg(p.kind === "hordequests" ? "alliancequests" : p.kind)}</span>
           <div><b>${esc(pinName(p))}</b><small>${esc(kindLabel(p))}</small></div></div>
         <p class="wm-where"><a href="#/map/${where}">${esc(mapName(where))}</a> · <span class="wm-xy">${coords}</span>${p.spawns > 1 ? ` · ${esc(t("wm.spawns", { n: p.spawns }))}` : ""}</p>
+        ${p.dest && p.dest.length ? `<h4>${esc(t(p.kind === "zeppelin" ? "wm.zepTo" : "wm.boatTo"))}</h4><ul class="wm-dest">${p.dest.map(([town, m]) => `<li><a href="#/map/${m}">${esc(town || mapName(m))}</a>${town ? ` <small>${esc(mapName(m))}</small>` : ""}</li>`).join("")}</ul>` : ""}
         ${guides.length ? `<div class="wm-guides">${guides.map((g) => `<a class="btn" href="#/d/${g}/overview">${esc(guideName(g))} →</a>`).join("")}</div>` : ""}
         ${p.kind === "raid" ? `<p class="wm-note">${esc(t("wm.raidSoon"))}</p>` : ""}
         ${quests.length ? `<h4>${esc(t("wm.quests", { n: quests.length }))}</h4><ul class="wm-quests">${quests.map((q) => `<li>${esc(q)}</li>`).join("")}</ul>` : ""}
@@ -484,11 +508,11 @@
         });
         return;
       }
-      const key = (k) => ["city", "town"].includes(k) ? "towns" : k === "flight" ? "travel" : ["dungeon", "raid"].includes(k) ? "dungeons" : null;
+      const key = (k) => ["city", "town"].includes(k) ? "towns" : ["flight", "boat", "zeppelin"].includes(k) ? "travel" : ["dungeon", "raid"].includes(k) ? "dungeons" : null;
       const sec = {};
       ALL.forEach((p, i) => { const k = key(p.kind); if (k && sideOk(p)) (sec[k] = sec[k] || []).push(i); });
       box.innerHTML = ["dungeons", "towns", "travel"].filter((k) => sec[k]).map((k) => `<h3 class="wm-h">${esc(t("wm.l." + k))}</h3><div class="wm-plist">${sec[k]
-        .map((i) => `<button type="button" data-p="${i}"><span class="wm-ic k-${ALL[i].kind}${ALL[i].side ? " s-" + ALL[i].side : ""}">${svg(ALL[i].kind)}</span><span>${esc(pinName(ALL[i]))}</span><small>${fmt(ALL[i].x)}, ${fmt(ALL[i].y)}</small></button>`).join("")}</div>`).join("");
+        .map((i) => `<button type="button" data-p="${i}"><span class="wm-ic k-${ALL[i].kind}${ALL[i].side ? " s-" + ALL[i].side : ""}">${svg(ALL[i].kind)}</span><span>${esc(pinName(ALL[i]))}</span><small>${ALL[i].dest ? "→ " + esc(ALL[i].dest.map(([town, m]) => town || mapName(m)).join(", ")) : `${fmt(ALL[i].x)}, ${fmt(ALL[i].y)}`}</small></button>`).join("")}</div>`).join("");
       box.querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => select(ALL[+b.dataset.p], true)));
     }
 
@@ -515,7 +539,7 @@
           }
           if (p.kind === "sub") return push({ type: "pin", name: p.name, map: mid, p, rank: 1 });
           const gn = (p.guides || []).map(guideName).join(" ");
-          push({ type: "pin", name: pinName(p), extra: [p.name, gn].join(" "), map: mid, p, rank: 1 });
+          push({ type: "pin", name: pinName(p), extra: [p.name, gn, kindLabel(p), t("wm.k." + p.kind), p.kind, ...destNames(p)].join(" "), map: mid, p, rank: 1 });
         });
       });
       return INDEX;

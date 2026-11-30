@@ -6,7 +6,8 @@ The export folder defaults to M:\\WowForeverExport and must hold what wow.export
   zones/Zone_<areaId>_<Name>_<Dir>.png             Zones tab, every zone, fully explored
   interface/worldmap/<continent>_c60/*.png         Textures tab: world_c60, easternkingdoms_c60, kalimdor_c60
   interface/worldmap/<dir>/<dir>highlight.png      Textures tab, optional: zone hover shapes
-  UiMap, UiMapAssignment, AreaTable, AreaPOI, TaxiNodes, Map, UiMapXMapArt, WorldMapOverlay (.csv)
+  UiMap, UiMapAssignment, UiMapArt, AreaTable, AreaPOI, TaxiNodes, Map, UiMapXMapArt, WorldMapOverlay (.csv)
+  TaxiPathNode.csv (optional): boat and zeppelin routes; their stops are the docks
 It also reads, from tools/:
   worldmap-wowhead.json   zone levels and sides (Wowhead's Forever zone list)
   worldmap-zones-fr.json  French zone names
@@ -301,6 +302,73 @@ def main():
             mid, px, py = hits[0]
         pois.append([kind, mid, px, py, name, guides])
 
+    # ---------------- boats and zeppelins ----------------
+    # TaxiPathNode holds every transport's route; the points where it waits (Delay) are its docks.
+    # Zeppelins dock on towers, boats at sea level, which tells the two apart.
+    routes, docks = [], []
+    if os.path.exists(os.path.join(SRC, "TaxiPathNode.csv")):
+        town_pts = []
+        for r in rd("AreaPOI"):
+            if r["ContinentID"] in ("0", "1") and (r["Icon"] in ("4", "5") or (r["Icon"] == "6" and r["Importance"] == "3")):
+                x, y, _ = nums(r["Pos"])
+                town_pts.append((int(r["ContinentID"]), x, y, r["Name_lang"], 0))
+        town_pts.append((0, -8573.5, 990.1, "Stormwind Harbor", 0))      # AreaPOI 8825, drawn with another icon
+        for r in rd("TaxiNodes"):                                     # flight points name small harbours too
+            if r["ContinentID"] in ("0", "1") and not re.match(r"(zzOLD|Quest Path|Transport|Generic)", r["Name_lang"]):
+                x, y, _ = nums(r["Pos"])
+                rank = 1 if int(r["Flags"]) & 3 else 2      # hidden helper nodes ("Fishing Village") only as a last resort
+                town_pts.append((int(r["ContinentID"]), x, y, r["Name_lang"].split(",")[0].strip(), rank))
+
+        def where(cont, x, y):
+            """the place a dock serves (a town, else a flight point, within 600 yards) and the map it is on"""
+            hits = place(cont, x, y)
+            near = min(((rank, math.hypot(x - tx, y - ty), n) for c, tx, ty, n, rank in town_pts
+                        if c == cont and math.hypot(x - tx, y - ty) < 600), default=(0, 0, None))
+            return near[2], hits
+
+        paths = {}
+        for r in rd("TaxiPathNode"):
+            paths.setdefault(r["PathID"], []).append(r)
+        cont_ui = {0: "1415", 1: "1414"}
+        for pid, ns in sorted(paths.items(), key=lambda a: int(a[0])):
+            ns.sort(key=lambda r: int(r["NodeIndex"]))
+            stops = [r for r in ns if int(r["Delay"]) > 0]
+            if len({(r["ContinentID"], round(float(r["Loc"].split(",")[0]) / 50)) for r in stops}) < 2:
+                continue                      # not a transport between two places (e.g. Naxxramas)
+            kind = "zeppelin" if max(nums(r["Loc"])[2] for r in stops) > 30 else "boat"
+            here, seen_stop = [], []
+            for r in stops:
+                x, y, z = nums(r["Loc"])
+                if any(c == r["ContinentID"] and math.hypot(x - sx, y - sy) < 80 for c, sx, sy in seen_stop):
+                    continue                  # a ferry calling at the same pier twice
+                seen_stop.append((r["ContinentID"], x, y))
+                town, hits = where(int(r["ContinentID"]), x, y)
+                if hits:
+                    here.append((int(r["ContinentID"]), x, y, town, hits[0]))
+            for i, (cont, x, y, town, (mid, px, py)) in enumerate(here):
+                dest = [[t or None, m] for j, (_, _, _, t, (m, _, _)) in enumerate(here) if j != i]
+                for d in docks:                # the same pier used by several routes
+                    if d["cont"] == cont and math.hypot(d["wx"] - x, d["wy"] - y) < 80 and d["k"] == kind:
+                        d["dest"] += [v for v in dest if v not in d["dest"]]
+                        break
+                else:
+                    docks.append({"k": kind, "cont": cont, "wx": x, "wy": y, "town": town, "m": mid, "x": px, "y": py, "dest": dest})
+            # the route itself, in percent of each continent it crosses
+            seg, last = [], None
+            for r in ns:
+                c = int(r["ContinentID"])
+                if c not in cont_ui:
+                    continue
+                x, y, _ = nums(r["Loc"])
+                u, v = to_ui(region(cont_ui[c])[0], x, y)
+                if last != c and seg:
+                    routes.append([kind, cont_ui[last], seg]); seg = []
+                seg.append([r1(u), r1(v)]); last = c
+            if len(seg) > 1:
+                routes.append([kind, cont_ui[last], seg])
+        for d in docks:
+            pois.append([d["k"], d["m"], d["x"], d["y"], d["town"], d["dest"]])
+
     # ---------------- sub-zone names (labels and search) ----------------
     subs = {}
     for r in overlays:
@@ -340,7 +408,7 @@ def main():
                     rec.append(quests)
                 npcs.setdefault(mid, []).append(rec)
 
-    data = {"maps": maps, "pois": pois, "subs": subs, "npcs": npcs, "nodes": nodes,
+    data = {"maps": maps, "pois": pois, "routes": routes, "subs": subs, "npcs": npcs, "nodes": nodes,
             "zonesWithNpcs": sorted(npcs, key=int)}
     js = ("// Built by tools/build-worldmap.py from the WoW Forever client (exported with wow.export)\n"
           "// and Wowhead's Forever zone maps. Do not edit by hand.\n"
@@ -348,7 +416,7 @@ def main():
     with io.open(os.path.join(ROOT, "data", "worldmap.js"), "w", encoding="utf-8", newline="\n") as f:
         f.write(js)
     n_hl = sum(1 for m in maps.values() if m.get("hl"))
-    print(f"{len(maps)} maps ({n_hl} with hover shapes), {len(pois)} places, "
+    print(f"{len(maps)} maps ({n_hl} with hover shapes), {len(pois)} places ({len(docks)} docks, {len(routes)} route lines), "
           f"{sum(len(v) for v in subs.values())} sub-zones, {sum(len(v) for v in npcs.values())} NPCs in {len(npcs)} zones, "
           f"data/worldmap.js {len(js.encode('utf-8')) // 1024} KB")
 
