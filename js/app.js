@@ -237,6 +237,7 @@
           ${tile("t-profs", "#/prof/cooking", UI.prof, "profs",
             `<div class="h-icons">${PROF_LIST.filter(([id]) => PROF_READY.includes(id)).map(([id, icon]) => `<a href="#/prof/${id}" title="${esc(t("prof.name." + id))}">${gicon(icon, "sm")}</a>`).join("")}</div>`)}
           ${tile("t-camp", "#/camp", UI.fire, "camp")}
+          ${tile("t-map", "#/map", UI.map, "map", `<div class="h-chips"><a class="h-chip" href="#/map/1415">${esc(t("home.map.ek"))}</a><a class="h-chip" href="#/map/1414">${esc(t("home.map.kal"))}</a></div>`)}
         </div>
 
         ${fresh.length ? `<div class="section-title"><h2>${t("home.new")}</h2><a class="count h-all" href="#/dungeons">${t("home.allDungeons")} →</a></div>
@@ -1531,6 +1532,27 @@
     app.innerHTML = `<div class="wrap"><div class="frame panel empty" style="margin-top:40px">${t("notFound")} <a href="#/">${t("backHome")}</a></div></div>`;
   }
 
+  /* ---------- World Map (#/map/<uiMapId>): js/worldmap.js draws it; its data loads on first visit ---------- */
+  function worldMap(id) {
+    applyTheme("stone");
+    setNav("__map");
+    if (mapApi) { mapApi.stop(); mapApi = null; }
+    if (!window.WORLDMAP) {
+      app.innerHTML = `<div class="wrap"><div class="frame panel empty" style="margin-top:40px">${t("wm.loading")}</div></div>`;
+      const el = document.createElement("script");
+      el.src = `data/worldmap.js?v=${window.CODEX_BUILD || ""}`;
+      el.onload = () => { if (location.hash.replace(/^#\/?/, "").split("/")[0] === "map") render(); };
+      el.onerror = () => { app.innerHTML = `<div class="wrap"><div class="frame panel empty" style="margin-top:40px">${t("wm.loadFailed")}</div></div>`; };
+      document.head.appendChild(el);
+      return;
+    }
+    window.WorldMap.render(app, id || "947", {
+      t, lang,
+      guideOk: has,
+      guideName: (g) => (has(g) ? data(g).name : g)
+    });
+  }
+
   /* ---------- nav, static text, language toggle ---------- */
   const topnav = document.getElementById("topnav");
   // One "Dungeons" menu that opens a panel of every guide, grouped by level, plus the Loot Finder, Campfires and Professions links.
@@ -1551,7 +1573,8 @@
       `<a href="#/loot" data-id="__finder" class="nav-finder">${UI.loot}${t("nav.finder")}</a>` +
       `<a href="#/camp" data-id="__camp" class="nav-finder">${UI.fire}${t("nav.camp")}</a>` +
       `<a href="#/prof/cooking" data-id="__prof" class="nav-finder">${UI.prof}${t("nav.prof")}</a>` +
-      `<a href="#/classes/warrior" data-id="__classes" class="nav-finder">${UI.shield}${t("nav.classes")}</a>`;
+      `<a href="#/classes/warrior" data-id="__classes" class="nav-finder">${UI.shield}${t("nav.classes")}</a>` +
+      `<a href="#/map" data-id="__map" class="nav-finder">${UI.map}${t("nav.map")}</a>`;
     topnav.setAttribute("aria-label", t("section.dungeons"));
     const btn = topnav.querySelector(".nav-menu-btn");
     btn.onclick = (ev) => { ev.stopPropagation(); const o = topnav.classList.toggle("menu-open"); btn.setAttribute("aria-expanded", o); };
@@ -1610,6 +1633,7 @@
   let last = "";
   function render() {
     exitMapFull();
+    if (window.WorldMap) window.WorldMap.stop();
     tooltip.hidden = true;
     const [path, query] = location.hash.replace(/^#\/?/, "").split("?");
     const parts = path.split("/").filter(Boolean);
@@ -1619,6 +1643,7 @@
     else if (parts[0] === "camp") camp();
     else if (parts[0] === "prof") profession(parts[1]);
     else if (parts[0] === "classes") classesPage(parts[1]);
+    else if (parts[0] === "map") worldMap(parts[1]);
     else home();
   }
   function route() {

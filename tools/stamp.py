@@ -41,6 +41,8 @@ def main():
         d = os.path.join(ROOT, "data", folder)
         if os.path.isdir(d):
             lazy += [os.path.join(d, f) for f in sorted(os.listdir(d)) if f.endswith(".js") and f != "index.js"]
+    if os.path.exists(os.path.join(ROOT, "data", "worldmap.js")):      # the World Map's data, also loaded on demand
+        lazy.append(os.path.join(ROOT, "data", "worldmap.js"))
     build = os.path.join(ROOT, "js", "build.js")
     text = ("// Written by tools/stamp.py: a version tag for the data files the app loads on demand.\n"
             f'window.CODEX_BUILD = "{digest(lazy)}";\n')
