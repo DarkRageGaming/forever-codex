@@ -152,7 +152,6 @@
             <div class="wm-plane" id="wmPlane">
               <img id="wmImg" alt="" draggable="false" src="assets/worldmap/${mapId}.webp?v=${window.CODEX_BUILD || ""}">
               <div class="wm-hl" id="wmHl" hidden></div>
-              <svg class="wm-routes" id="wmRoutes" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
               <div class="wm-pins" id="wmPins"></div>
             </div>
             <div class="wm-tip" id="wmTip" hidden></div>
@@ -235,24 +234,7 @@
       const sel = st.sel && ALL.find((p) => p.key === st.sel);
       if (sel && sel.all && sel.all.length > 1) sel.all.forEach((c) => html.push(`<i class="wm-spawn k-${sel.kind}" style="left:${c[0]}%;top:${c[1]}%"></i>`));
       pinsEl.innerHTML = html.join("");
-      drawRoutes();
     }
-    /* boat and zeppelin routes (dashed), drawn on a continent and on the zones they pass through */
-    function drawRoutes() {
-      const el = $("wmRoutes");
-      if (!el) return;
-      const show = !st.only && st.layers.travel !== false;
-      const cont = map.t === "continent" ? mapId : isZone && M[mapId].p && M[mapId].r ? M[mapId].p : null;
-      if (!show || !cont) { el.innerHTML = ""; return; }
-      const r = map.t === "continent" ? [0, 0, 100, 100] : M[mapId].r;
-      const w = r[2] - r[0], h = r[3] - r[1];
-      el.innerHTML = (window.WORLDMAP.routes || []).filter((rt) => rt[1] === cont).map(([kind, , pts]) => {
-        const xy = pts.map(([x, y]) => [((x - r[0]) / w) * 100, ((y - r[1]) / h) * 100]);
-        if (!xy.some(([x, y]) => x > -5 && x < 105 && y > -5 && y < 105)) return "";
-        return `<polyline class="rt-${kind}" points="${xy.map(([x, y]) => x.toFixed(2) + "," + y.toFixed(2)).join(" ")}"/>`;
-      }).join("");
-    }
-
     /* ---------- pan and zoom ---------- */
     const v = { z: 1, x: 0, y: 0, bw: 0, bh: 0, sw: 0, sh: 0 };
     const MAXZ = isZone ? 7 : map.t === "continent" ? 6 : 3;

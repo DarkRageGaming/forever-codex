@@ -7,7 +7,7 @@ The export folder defaults to M:\\WowForeverExport and must hold what wow.export
   interface/worldmap/<continent>_c60/*.png         Textures tab: world_c60, easternkingdoms_c60, kalimdor_c60
   interface/worldmap/<dir>/<dir>highlight.png      Textures tab, optional: zone hover shapes
   UiMap, UiMapAssignment, UiMapArt, AreaTable, AreaPOI, TaxiNodes, Map, UiMapXMapArt, WorldMapOverlay (.csv)
-  TaxiPathNode.csv (optional): boat and zeppelin routes; their stops are the docks
+  TaxiPathNode.csv (optional): boat and zeppelin routes, whose stops are the docks
 It also reads, from tools/:
   worldmap-wowhead.json   zone levels and sides (Wowhead's Forever zone list)
   worldmap-zones-fr.json  French zone names
@@ -304,8 +304,10 @@ def main():
 
     # ---------------- boats and zeppelins ----------------
     # TaxiPathNode holds every transport's route; the points where it waits (Delay) are its docks.
+    # The routes themselves aren't drawn: ships sail out of sight and are moved to the other continent,
+    # so the lines only run off the coast.
     # Zeppelins dock on towers, boats at sea level, which tells the two apart.
-    routes, docks = [], []
+    docks = []
     if os.path.exists(os.path.join(SRC, "TaxiPathNode.csv")):
         town_pts = []
         for r in rd("AreaPOI"):
@@ -329,7 +331,6 @@ def main():
         paths = {}
         for r in rd("TaxiPathNode"):
             paths.setdefault(r["PathID"], []).append(r)
-        cont_ui = {0: "1415", 1: "1414"}
         for pid, ns in sorted(paths.items(), key=lambda a: int(a[0])):
             ns.sort(key=lambda r: int(r["NodeIndex"]))
             stops = [r for r in ns if int(r["Delay"]) > 0]
@@ -353,19 +354,6 @@ def main():
                         break
                 else:
                     docks.append({"k": kind, "cont": cont, "wx": x, "wy": y, "town": town, "m": mid, "x": px, "y": py, "dest": dest})
-            # the route itself, in percent of each continent it crosses
-            seg, last = [], None
-            for r in ns:
-                c = int(r["ContinentID"])
-                if c not in cont_ui:
-                    continue
-                x, y, _ = nums(r["Loc"])
-                u, v = to_ui(region(cont_ui[c])[0], x, y)
-                if last != c and seg:
-                    routes.append([kind, cont_ui[last], seg]); seg = []
-                seg.append([r1(u), r1(v)]); last = c
-            if len(seg) > 1:
-                routes.append([kind, cont_ui[last], seg])
         for d in docks:
             pois.append([d["k"], d["m"], d["x"], d["y"], d["town"], d["dest"]])
 
@@ -408,7 +396,7 @@ def main():
                     rec.append(quests)
                 npcs.setdefault(mid, []).append(rec)
 
-    data = {"maps": maps, "pois": pois, "routes": routes, "subs": subs, "npcs": npcs, "nodes": nodes,
+    data = {"maps": maps, "pois": pois, "subs": subs, "npcs": npcs, "nodes": nodes,
             "zonesWithNpcs": sorted(npcs, key=int)}
     js = ("// Built by tools/build-worldmap.py from the WoW Forever client (exported with wow.export)\n"
           "// and Wowhead's Forever zone maps. Do not edit by hand.\n"
@@ -416,7 +404,7 @@ def main():
     with io.open(os.path.join(ROOT, "data", "worldmap.js"), "w", encoding="utf-8", newline="\n") as f:
         f.write(js)
     n_hl = sum(1 for m in maps.values() if m.get("hl"))
-    print(f"{len(maps)} maps ({n_hl} with hover shapes), {len(pois)} places ({len(docks)} docks, {len(routes)} route lines), "
+    print(f"{len(maps)} maps ({n_hl} with hover shapes), {len(pois)} places ({len(docks)} boat and zeppelin docks), "
           f"{sum(len(v) for v in subs.values())} sub-zones, {sum(len(v) for v in npcs.values())} NPCs in {len(npcs)} zones, "
           f"data/worldmap.js {len(js.encode('utf-8')) // 1024} KB")
 
