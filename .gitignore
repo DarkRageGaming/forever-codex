@@ -11,3 +11,6 @@ desktop.ini
 # Python
 __pycache__/
 *.pyc
+
+# work list written by tools/build-leveling.py
+tools/leveling-need.json

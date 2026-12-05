@@ -1005,7 +1005,17 @@
   function loadProfession(pid, done) {
     const el = document.createElement("script");
     el.src = `data/professions/${pid}.js?v=${window.CODEX_BUILD || ""}`;
-    el.onload = done;
+    // the leveling guide (data/professions/<id>.leveling.js) comes along when there is one
+    const lv = (window.PROFESSION_LEVELING_READY || []).includes(pid);
+    let left = lv ? 2 : 1;
+    const one = () => { if (!--left) done(); };
+    el.onload = one;
+    if (lv) {
+      const g = document.createElement("script");
+      g.src = `data/professions/${pid}.leveling.js?v=${window.CODEX_BUILD || ""}`;
+      g.onload = one; g.onerror = one;
+      document.head.appendChild(g);
+    }
     el.onerror = () => { app.innerHTML = `<div class="wrap"><div class="frame panel empty" style="margin-top:40px">${t("prof.loadFailed")}</div></div>`; };
     document.head.appendChild(el);
   }
@@ -1150,6 +1160,117 @@
     const SRC_BUCKET = { questUnknown: "quest", object: "drop", worldDrop: "drop", guide: "drop", vendorUnknown: "vendor" };
     const srcType = (r) => (srcs(r).length ? srcs(r).map((s) => SRC_BUCKET[s.type] || s.type) : ["unknown"]);
 
+    /* ---------- leveling guide (data/professions/<id>.leveling.js, made by tools/build-leveling.py) ---------- */
+    const G = (window.PROFESSION_LEVELING || {})[pid];
+    const lvZone = (z) => { const v = G && G.zones && G.zones[z]; return v ? L2(v) : ""; };
+    const lvZoneHtml = (z) => { const v = G && G.zones && G.zones[z]; if (!v) return ""; return v[2] && has(v[2]) ? `<a href="#/d/${v[2]}/overview">${esc(L2(v))}</a>` : esc(L2(v)); };
+    const lvItem = (id) => (G.items[id] || P.reagents[id] || [String(id), String(id), "inv_misc_questionmark"]);
+    const lvItemHtml = (id, q) => { const it = lvItem(id); return `<span class="lvl-mat">${gicon(it[2], "sm")}<span>${q != null ? `<b>${q}</b> ` : ""}${esc(L2(it))}</span></span>`; };
+    const SIDE = { A: "Alliance", H: "Horde" };
+    const sidePill = (x) => (SIDE[x] ? ` ${factionPill(SIDE[x])}` : "");
+    const lvl = (a, b) => (a === b ? `${a}` : `${a}–${b}`);
+    /** where a material comes from, in a sentence or two */
+    function lvSource(id) {
+      const s = (G.sources || {})[id] || {};
+      const g = s.g || {};
+      const zl = (zs) => (zs && zs.length ? ` — ${zs.slice(0, 4).map(lvZoneHtml).filter(Boolean).join(", ")}` : "");
+      const opts = [];      // [priority, html]: the easiest ways first, two at most
+      if (s.v && s.v[1]) {
+        const who = s.v[0] > 6 ? esc(t("lvl.src.vendorsMany", { n: s.v[0] })) : s.v[2].map((v) => `${esc(v[0])}${v[1] ? `, ${lvZoneHtml(v[1])}` : ""}${sidePill(v[2])}`).join(" · ");
+        opts.push([1, `<b>${t("lvl.src.vendor")}</b> ${money(s.v[1])} — ${who}`]);
+      }
+      const dropN = s.d ? s.d[0] : 0;
+      if (g.herb) opts.push([1.5, `<b>${t("prof.name.herbalism")}</b> ${esc(g.herb[1].join(", "))}${zl(g.herb[2])}`]);
+      if (g.ore) opts.push([1.5, `<b>${t("prof.name.mining")}</b> ${esc(g.ore[1].join(", "))}${zl(g.ore[2])}`]);
+      if (g.fish) opts.push([dropN > 20 ? 2.4 : 2, `<b>${t("prof.name.fishing")}</b> ${g.fish[2].slice(0, 5).map(lvZoneHtml).filter(Boolean).join(", ")}`]);
+      if (g.skin) opts.push([g.skin[0] >= dropN ? 1.6 : g.skin[0] >= 5 ? 2.4 : 6, `<b>${t("prof.name.skinning")}</b> ${esc(t("lvl.src.skin", { n: g.skin[0] }))}${zl(g.skin[2])}`]);
+      if (s.d) {
+        const many = s.d[0] > 20;
+        // for common loot, the examples are creatures near the usual level rather than odd one-offs
+        const lvls = s.d[1].map((m) => m[2]).filter(Boolean).sort((a, b) => a - b), mid = lvls[Math.floor(lvls.length / 2)] || 0;
+        const pool = many ? s.d[1].filter((m) => (m[4] || 0) < 95).sort((a, b) => Math.abs((a[2] || mid) - mid) - Math.abs((b[2] || mid) - mid)) : s.d[1];
+        const rows = pool.slice(0, 2)
+          .map((m) => `${esc(m[0])}${m[1] ? ` (${lvZoneHtml(m[1])}${m[2] ? `, ${esc(t("prof.lvl", { n: lvl(m[2], m[3] || m[2]) }))}` : ""})` : ""}${m[4] && !many ? ` <span class="faint">${m[4]}%</span>` : ""}`);
+        opts.push([many ? 1.8 : 4, `<b>${t("prof.src.drop")}</b> ${many ? esc(t("lvl.src.dropMany", { n: s.d[0] })) + " " + t("lvl.src.forExample") + " " : ""}${rows.join(" · ")}`]);
+      }
+      if (s.c) opts.push([3, `${esc(t("lvl.src.made", { prof: t("prof.name." + s.c[0]) }))} <a href="#/prof/${s.c[0]}">${esc(L2(s.c[1]))}</a>`]);
+      if (s.v && !s.v[1]) opts.push([5, `<b>${t("lvl.src.vendor")}</b> ${esc(t("lvl.src.limited"))} — ${s.v[2].map((v) => esc(v[0])).join(", ")}`]);
+      if (s.raid) opts.push([0, `<span class="warn">${esc(t("lvl.src.raid"))}</span>`]);
+      if (s.de) opts.push([1.5, `<b>${t("lvl.src.deTitle")}</b> ${esc(t("lvl.src.de"))}`]);
+      opts.sort((a, b) => a[0] - b[0]);
+      return opts.length ? opts.slice(0, 2).map((o) => o[1]).join("<br>") : `<span class="faint">${t("lvl.src.unknown")}</span>`;
+    }
+    function lvLearn(L) {
+      const bits = [];
+      if (L.how === "start") bits.push(t("lvl.learn.start"));
+      else if (L.how === "trainer") bits.push(`${t("prof.src.trainer")}${L.cost ? ` ${money(L.cost)}` : ""}`);
+      else if (L.how === "vendor") bits.push(`${t("prof.src.vendor")} ${esc(npcName(L.npc))}${L.zone ? `, ${esc(lvZone(L.zone) || zoneName(L.zone))}` : ""}${sidePill(L.side)}`);
+      else if (L.how === "vendorUnknown") bits.push(`<span class="warn">${t("lvl.learn.vendorUnknown")}</span>`);
+      else if (L.how === "classic") bits.push(`${esc(L2(L.note))} <span class="warn">${t("lvl.learn.classic")}</span>`);
+      else bits.push(`<span class="warn">${t("lvl.learn.unknown")}</span>`);
+      if (L.station) bits.push(esc(t("lvl.needs", { what: L.station.join(", ") })));
+      if (L.rep) bits.push(esc(t("lvl.rep", { rep: L2(L.rep) })));
+      if (L.limited) bits.push(esc(t("prof.limited")));
+      if (L.tools) bits.push(esc(t("lvl.tools", { what: L.tools.join(", ") })) + (L.make ? ` (${t("lvl.makeIt")} ${L.make.map(([, n]) => `<button type="button" class="linkish" data-find="${esc(n[0])}">${esc(L2(n))}</button>`).join(", ")})` : ""));
+      return bits.join(" · ");
+    }
+    const colorsHtml = (c) => `<span class="lvl-cols" title="${esc(t("lvl.colors"))}">${c.map((x, i) => `<i class="k${i}">${x}</i>`).join("")}</span>`;
+    function levelingHtml() {
+      if (!G) return "";
+      const head = `<div class="section-title"><h2>${t("lvl.title", { max: P.maxSkill })}</h2>${G.total ? `<span class="count">${esc(t("lvl.count", { n: G.total, safe: G.safe }))}</span>` : ""}</div>`;
+      if (G.gather) {
+        const rows = G.gather.map((b) => `<li class="lvl-step gather">
+            <div class="lvl-range"><b>${b.f}</b><span>→</span><b>${Math.min(b.t, P.maxSkill)}</b></div>
+            <div class="lvl-main">
+              ${b.what && b.what.length ? `<div class="lvl-recipe">${b.what.map((w) => `<span class="lvl-tag">${esc(L2(w))}</span>`).join("")}</div>` : b.lv ? `<div class="lvl-recipe">${esc(t(pid === "skinning" ? "lvl.beasts" : "lvl.waters", { lv: lvl(b.lv[0], b.lv[1]) }))}</div>` : ""}
+              <div class="lvl-where">${b.z.map((z) => { const v = G.zones[z], zl = (G.zl || {})[z]; return `<span class="lvl-zone"><b>${esc(L2(v || [z, z]))}</b>${zl ? ` <small>${esc(t("prof.lvl", { n: lvl(zl[0], zl[1]) }))}</small>${sidePill(zl[2])}` : ""}${b.n && b.n[z] ? ` <small class="faint">${esc(t("lvl.nodes", { n: b.n[z] }))}</small>` : ""}</span>`; }).join("")}</div>
+            </div>
+          </li>`).join("");
+        return `${head}<section class="frame panel lvl-guide">
+          <p class="muted" style="margin-top:0">${esc(t("lvl.lead." + (pid === "herbalism" || pid === "mining" ? "nodes" : pid)))}</p>
+          <ol class="lvl-steps">${rows}</ol>
+        </section>`;
+      }
+      const caps = [75, 150, 225];
+      let ci = 0;
+      const rows = [];
+      G.steps.forEach((st) => {
+        while (ci < caps.length && st.t > caps[ci]) {
+          const rk = T.ranks[ci + 1];
+          if (rk) rows.push(`<li class="lvl-train"><b>${esc(t("lvl.train", { rank: rk.name, cap: caps[ci] }))}</b> <span>${esc(rk.how)}</span></li>`);
+          ci++;
+        }
+        const r = G.recipes[st.r];
+        // the parts you make yourself (bolts, bars, powders), broken down; materials already listed above are left out
+        const direct = new Set(st.mats.map(([i]) => i));
+        const rawOnly = (st.raw || []).filter(([i]) => !direct.has(+i) && !direct.has(String(i)));
+        const raw = rawOnly.length ? `<div class="lvl-raw faint">${t("lvl.madeFrom")} ${rawOnly.map(([i, q]) => `${q} ${esc(L2(lvItem(i)))}`).join(", ")}</div>` : "";
+        const alt = st.alt.length ? `<div class="lvl-alt faint">${t("lvl.instead")} ${st.alt.map((a) => `<button type="button" class="linkish" data-find="${esc(G.recipes[a].name[0])}">${esc(L2(G.recipes[a].name))}</button>`).join(", ")}</div>` : "";
+        rows.push(`<li class="lvl-step">
+            <div class="lvl-range"><b>${st.f}</b><span>→</span><b>${st.t}</b></div>
+            <div class="lvl-main">
+              <div class="lvl-recipe">${gicon(r.icon, "sm")}<button type="button" class="linkish" data-find="${esc(r.name[0])}">${esc(L2(r.name))}</button>${colorsHtml(st.colors)}</div>
+              <div class="lvl-mats">${st.mats.map(([i, q]) => lvItemHtml(i, q)).join("")}</div>${raw}
+              <div class="lvl-learn faint">${lvLearn(st.learn)}</div>${alt}
+            </div>
+            <div class="lvl-n"><b>${Math.ceil(st.n)}</b><small>${t("lvl.crafts")}</small><small class="faint">${esc(t("lvl.safe", { n: st.safe }))}</small></div>
+          </li>`);
+      });
+      const shop = G.shop.map(([i, q]) => `<tr class="row"><td>${lvItemHtml(i)}</td><td class="lvl-q">${q}</td><td class="lvl-src">${lvSource(i)}</td></tr>`).join("");
+      return `${head}<section class="frame panel lvl-guide">
+          <p class="muted" style="margin-top:0">${esc(t("lvl.lead"))}</p>
+          ${t("lvl.tip." + pid) !== "lvl.tip." + pid ? `<p class="lvl-tip">${esc(t("lvl.tip." + pid))}</p>` : ""}
+          <ol class="lvl-steps">${rows.join("")}</ol>
+          <details class="lvl-shop" open><summary><h3>${esc(t("lvl.shop", { n: G.shop.length }))}</h3></summary>
+            <p class="faint" style="margin:6px 0 10px">${esc(t("lvl.shopLead"))}</p>
+            <div class="table-scroll"><table class="loot-table static lvl-shop-table">
+              <thead><tr><th>${t("lvl.col.mat")}</th><th>${t("lvl.col.qty")}</th><th>${t("lvl.col.where")}</th></tr></thead>
+              <tbody>${shop}</tbody>
+            </table></div>
+          </details>
+        </section>`;
+    }
+
     app.innerHTML = `<div class="wrap fade-in prof-page">
       <section class="hero finder-hero">
         <div class="eyebrow">${t("prof.eyebrow")}</div>
@@ -1172,6 +1293,8 @@
           <div class="perk-list" style="margin-top:16px">${T.perks.map((p) => `<div class="perk"><h3>${esc(p.name)}</h3><p>${esc(p.text)}</p></div>`).join("")}</div>
         </section>
       </div>
+
+      ${levelingHtml()}
 
       ${arr(P.nodes).length ? `<div class="section-title"><h2>${esc(T.nodesTitle)}</h2><span class="count">${esc(t("prof.nodeCount", { n: P.nodes.length }))}</span></div>
       <section class="frame panel">
@@ -1221,6 +1344,14 @@
     </div>`;
 
     const body = document.getElementById("rbody");
+    app.querySelectorAll(".lvl-guide [data-find]").forEach((b) => (b.onclick = () => {
+      const q = document.getElementById("rq");
+      q.value = b.dataset.find; st.q = b.dataset.find; st.reag = "";
+      draw();
+      const row = body.querySelector("tr.rrow");
+      if (row && !row.classList.contains("open")) row.click();
+      q.closest(".section-title, section").scrollIntoView({ behavior: "smooth", block: "start" });
+    }));
     const key = (r) => ({ name: L2(r.name), learn: r.learn, level: r.level || 0 })[st.sort];
     function draw() {
       const words = fold(st.q).split(/[\s,+]+/).filter(Boolean), skill = parseInt(st.skill, 10) || 0;

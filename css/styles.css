@@ -1207,3 +1207,54 @@ button.rg:hover, button.rg:focus-visible { transform: translateY(-1px); box-shad
   .wm-card { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: 55%; }
   .wm-hint { display: none; }
 }
+
+/* ---------- profession leveling guide ---------- */
+.lvl-tip { margin: -4px 0 14px; padding: 9px 13px; border-left: 3px solid var(--gold-lo); background: rgba(232,184,74,.06); border-radius: 0 8px 8px 0; font: 13.5px var(--f-body); color: var(--text); }
+.lvl-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.lvl-step { display: grid; grid-template-columns: 92px minmax(0, 1fr) 92px; gap: 14px; align-items: start; padding: 12px 14px; border-radius: 9px; background: rgba(0,0,0,.28); border: 1px solid #2c2318; }
+.lvl-step.gather { grid-template-columns: 92px minmax(0, 1fr); }
+.lvl-range { display: flex; align-items: baseline; gap: 6px; font: 15px var(--f-ui); color: var(--text-dim); padding-top: 2px; }
+.lvl-range b { font: 700 18px var(--f-display); color: var(--gold-hi); }
+.lvl-range span { color: var(--gold-lo); }
+.lvl-main { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.lvl-recipe { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font: 15.5px var(--f-ui); }
+.lvl-recipe .linkish { color: var(--gold-hi); text-decoration: none; font: inherit; }
+.lvl-recipe .linkish:hover { text-decoration: underline; }
+.lvl-cols { display: inline-flex; gap: 3px; font: 600 11px var(--f-body); }
+.lvl-cols i { font-style: normal; padding: 1px 5px; border-radius: 4px; background: rgba(0,0,0,.45); }
+.lvl-cols .k0 { color: #ff8040; } .lvl-cols .k1 { color: #ffff00; } .lvl-cols .k2 { color: #40c040; } .lvl-cols .k3 { color: #9d9d9d; }
+.lvl-mats { display: flex; flex-wrap: wrap; gap: 6px 14px; font: 13.5px var(--f-body); color: var(--text); }
+.lvl-mat { display: inline-flex; align-items: center; gap: 6px; }
+.lvl-mat b { color: var(--gold-hi); font-weight: 600; }
+.lvl-raw, .lvl-learn, .lvl-alt { font: 12.5px var(--f-body); line-height: 1.45; }
+.lvl-learn .warn, .lvl-src .warn { color: #ffb37a; }
+.lvl-alt .linkish { color: var(--text-dim); }
+.lvl-n { display: flex; flex-direction: column; align-items: flex-end; text-align: right; gap: 1px; }
+.lvl-n b { font: 700 22px var(--f-display); color: var(--gold-hi); line-height: 1; }
+.lvl-n small { font: 11.5px var(--f-body); color: var(--text-dim); }
+.lvl-train { padding: 9px 14px; border-radius: 9px; background: linear-gradient(90deg, rgba(232,184,74,.14), rgba(232,184,74,.03)); border: 1px solid rgba(232,184,74,.35); font: 13px var(--f-body); color: var(--text); }
+.lvl-train b { font: 14px var(--f-ui); color: var(--gold-hi); font-weight: 400; margin-right: 4px; }
+.lvl-tag { padding: 2px 9px; border-radius: 99px; background: rgba(111,227,106,.08); border: 1px solid rgba(111,227,106,.3); color: #c6f5c3; font: 13px var(--f-ui); }
+.lvl-where { display: flex; flex-wrap: wrap; gap: 6px 18px; font: 13.5px var(--f-body); color: var(--text); }
+.lvl-zone b { font-weight: 600; color: var(--text); }
+.lvl-zone small { font-size: 12px; color: var(--text-dim); }
+.lvl-shop { margin-top: 18px; }
+.lvl-shop summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; }
+.lvl-shop summary::-webkit-details-marker { display: none; }
+.lvl-shop summary::before { content: "▸"; color: var(--gold); transition: transform .15s; }
+.lvl-shop[open] summary::before { transform: rotate(90deg); }
+.lvl-shop summary h3 { margin: 0; }
+.lvl-shop-table td { vertical-align: top; }
+.lvl-q { font: 600 14px var(--f-body); color: var(--gold-hi); white-space: nowrap; }
+.lvl-src { font: 13px var(--f-body); line-height: 1.5; color: var(--text-dim); }
+.lvl-src a { color: var(--gold); }
+@media (max-width: 640px) {
+  .lvl-step { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; padding: 11px 12px; }
+  .lvl-step .lvl-range { grid-column: 1; }
+  .lvl-step .lvl-n { grid-column: 2; grid-row: 1; flex-direction: row; align-items: baseline; gap: 6px; }
+  .lvl-step .lvl-n small.faint { display: none; }
+  .lvl-step .lvl-main { grid-column: 1 / -1; }
+  .lvl-step.gather { grid-template-columns: minmax(0, 1fr); }
+  .lvl-shop-table th:nth-child(3) { display: none; }
+  .lvl-shop-table td.lvl-src { display: block; padding-top: 0; }
+}

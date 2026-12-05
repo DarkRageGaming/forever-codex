@@ -340,7 +340,44 @@ def load_professions():
     folder = os.path.join(ROOT, "data", "professions")
     if not os.path.isdir(folder):
         return {}
-    return {f[:-3]: js_object(os.path.join(folder, f)) for f in sorted(os.listdir(folder)) if f.endswith(".js") and f != "index.js"}
+    return {f[:-3]: js_object(os.path.join(folder, f)) for f in sorted(os.listdir(folder))
+            if f.endswith(".js") and f != "index.js" and not f.endswith(".leveling.js")}
+
+
+def check_leveling(profs):
+    """data/professions/<id>.leveling.js (tools/build-leveling.py): routes join up from 1 to the cap,
+    every recipe exists in its profession, and index.js lists exactly the files there are."""
+    folder = os.path.join(ROOT, "data", "professions")
+    have = sorted(f[:-len(".leveling.js")] for f in os.listdir(folder) if f.endswith(".leveling.js"))
+    idx = io.open(os.path.join(folder, "index.js"), encoding="utf-8").read()
+    m = re.search(r"PROFESSION_LEVELING_READY = (\[.*?\]);", idx)
+    listed = json.loads(m.group(1)) if m else []
+    for pid in set(listed) ^ set(have):
+        err(f"professions/{pid}.leveling.js: {'listed in index.js but missing' if pid in listed else 'not listed in index.js (run tools/build-leveling.py --write)'}")
+    for pid in have:
+        where = f"professions/{pid}.leveling"
+        g = js_object(os.path.join(folder, pid + ".leveling.js"))
+        p = profs.get(pid)
+        if not p:
+            err(f"{where}: no profession '{pid}'")
+            continue
+        top = p.get("maxSkill", 300)
+        if g.get("gather"):
+            spans = [(b["f"], b["t"]) for b in g["gather"]]
+        else:
+            spans = [(st["f"], st["t"]) for st in g.get("steps", [])]
+            ids = {r["id"] for r in p["recipes"]}
+            for st in g.get("steps", []):
+                for rid in [st["r"]] + st.get("alt", []):
+                    if rid not in ids:
+                        err(f"{where}: step {st['f']}-{st['t']} uses recipe {rid}, which {pid} doesn't have")
+        if not spans or spans[0][0] != 1:
+            err(f"{where}: doesn't start at skill 1")
+        for (a, b), (c, d) in zip(spans, spans[1:]):
+            if b != c:
+                err(f"{where}: gap or overlap between {a}-{b} and {c}-{d}")
+        if spans and spans[-1][1] < top:
+            warn(f"{where}: stops at {spans[-1][1]}, short of {top}")
 
 
 def check_professions(index, guides):
@@ -350,7 +387,7 @@ def check_professions(index, guides):
         return profs
     if 'src="data/professions/index.js"' not in index:
         err("index.html doesn't load data/professions/index.js")
-    listed = re.findall(r'"([a-z-]+)"', io.open(os.path.join(ROOT, "data", "professions", "index.js"), encoding="utf-8").read().split("=", 1)[1])
+    listed = re.findall(r'"([a-z-]+)"', re.search(r"PROFESSION_LIST = (\[.*?\]);", io.open(os.path.join(ROOT, "data", "professions", "index.js"), encoding="utf-8").read()).group(1))
     for pid in set(listed) ^ set(profs):
         err(f"professions: '{pid}' is {'listed in index.js but has no file' if pid in listed else 'a file that index.js does not list'}")
     for pid, p in profs.items():
@@ -481,6 +518,8 @@ def main():
             err(f"maps.js has a layout for '{did}', which isn't in the catalog")
     camping = check_camping(index, {d["id"]: d for d in all_en})
     profs = check_professions(index, {d["id"]: d for d in all_en})
+    if profs:
+        check_leveling(profs)
     classes = check_classes(index)
 
     # local asset copies (see tools/fetch-assets.py)
